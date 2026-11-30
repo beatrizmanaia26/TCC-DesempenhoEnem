@@ -211,7 +211,7 @@
                 <g v-for="(linha, i) in desfecho.celulas" :key="linha.area" tabindex="0" role="img" :aria-label="corrDica(linha)"
                   @mouseenter="mostrarDica($event, corrDica(linha))" @mousemove="moverDica" @mouseleave="ocultarDica"
                   @focus="mostrarDica($event, corrDica(linha))" @blur="ocultarDica" @keydown.esc="ocultarDica">
-                  <rect :x="186 + i * 185" y="55" width="178" height="104" :fill="corrCor(linha)" stroke="white">
+                  <rect :x="corrGradeX + i * corrQuadradoEspaco" y="55" :width="corrQuadradoLargura" height="104" :fill="corrCor(linha)" stroke="white">
                     <title>{{ corrDica(linha) }}</title>
                   </rect>
                   <text :x="275 + i * 185" y="88" text-anchor="middle" class="correlacao-valor" :style="{ fill: corrCorTexto(linha) }">{{ corrNumero(corrValor(linha), 2) }}</text>
@@ -226,9 +226,9 @@
                   <stop offset="100%" stop-color="#A78BFA" />
                 </linearGradient>
               </defs>
-              <rect x="280" y="305" width="550" height="22" :fill="`url(#${tooltipId}-gradiente)`" />
-              <text v-for="tick in [-1, -0.5, 0, 0.5, 1]" :key="tick" :x="280 + (tick + 1) * 275" y="350" text-anchor="middle" class="correlacao-eixo">{{ corrNumero(tick, 1) }}</text>
-              <text x="555" y="380" text-anchor="middle" class="correlacao-eixo">Coeficiente de Spearman (r)</text>
+              <rect :x="corrBarraX" y="305" :width="corrBarraLargura" height="22" :fill="`url(#${tooltipId}-gradiente)`" />
+              <text v-for="tick in [-1, -0.5, 0, 0.5, 1]" :key="tick" :x="corrPosicaoBarra(tick)" y="350" text-anchor="middle" class="correlacao-eixo">{{ corrNumero(tick, 1) }}</text>
+              <text :x="corrBarraX + corrBarraLargura / 2" y="380" text-anchor="middle" class="correlacao-eixo">Coeficiente de Spearman (r)</text>
             </svg>
           </div>
           <p class="correlacao-leitura"><strong>Resultado</strong> · {{ corrResumo }}</p>
@@ -451,6 +451,11 @@ const painel = computed(() => paineis.find(item => item.modo === props.grafico))
 // Correlações agregadas: filtros independentes dos gráficos por questão.
 const corrDados = ref([]), corrCarregando = ref(false), corrErro = ref('')
 const corrAreas = ['CH', 'LC', 'CN', 'MT']
+// Barra de cores alinhada à grade: começa na borda do primeiro quadrado e termina na borda do último.
+const corrGradeX = 186, corrQuadradoLargura = 178, corrQuadradoEspaco = 185
+const corrBarraX = corrGradeX
+const corrBarraLargura = (corrAreas.length - 1) * corrQuadradoEspaco + corrQuadradoLargura
+const corrPosicaoBarra = valor => corrBarraX + ((valor + 1) / 2) * corrBarraLargura
 const corrDesfechos = [
   { alvo: 'taxa_acerto', amostra: 'todos_itens_validos', rotulo: 'Taxa de acerto' },
   { alvo: 'parametro_b_tri', amostra: 'itens_com_b_valido', rotulo: 'Dificuldade TRI (b)' },
