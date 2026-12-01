@@ -125,8 +125,8 @@
         <p class="posicao-subtitulo">Variação do percentual de acertos de cada questão entre os quatro cadernos, separada por área.</p>
         <p class="posicao-explicacao">Cada ponto representa uma questão. Sua altura mostra a diferença entre o maior e o menor percentual de acertos dessa questão nos quatro cadernos: quanto mais alto, maior a variação. O losango mostra a média das variações na área.</p>
         <div class="posicao-legenda-variacao" aria-label="Legenda do gráfico">
-          <span><i class="posicao-simbolo-ponto"></i>Cada ponto: variação de uma questão</span>
-          <span><i class="posicao-simbolo-losango"></i>Losango: média da área</span>
+          <span><i class="posicao-simbolo-ponto"></i>Cada ponto: variação da posição de uma questão</span>
+          <span><i class="posicao-simbolo-losango"></i>Losango: média da variação de posição de uma questão em cada área</span>
         </div>
         <div v-if="variacoes.length" class="posicao-grafico-scroll">
           <svg viewBox="0 0 1000 470" class="posicao-variacao" role="img" :aria-label="`Variação do percentual de acertos entre cadernos no ENEM ${ano}, por área`">

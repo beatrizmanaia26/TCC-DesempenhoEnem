@@ -643,7 +643,8 @@ const larguraBarra = (tempo) => {
 }
 
 .barra-rotulo {
-  min-width: 105px;
+  flex: 0 0 105px;
+  width: 105px;
   white-space: nowrap;
   text-align: right;
   color: #333;
@@ -689,7 +690,9 @@ const larguraBarra = (tempo) => {
 }
 
 .barra-valor {
-  min-width: 40px;
+  flex: 0 0 90px;
+  width: 90px;
+  white-space: nowrap;
   color: #666;
 }
 
