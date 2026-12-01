@@ -143,10 +143,35 @@ describe('EnemPage', () => {
     expect(contador()).toBe('2/2')
     await wrapper.find('.btn-avancar').trigger('click')
     expect(titulo()).toBe('Análise do Tamanho das Questões')
-    expect(contador()).toBe('1/4')
+    expect(contador()).toBe('1/3')
     await botaoVoltar()!.trigger('click')
     expect(contador()).toBe('2/2')
     expect(wrapper.find('.prova-stub').exists()).toBe(true)
+  })
+
+  it('heatmaps ficam ocultos por padrão e aparecem só com o checkbox marcado', async () => {
+    const wrapper = mount(EnemPage)
+    await wrapper.findAll('.year-card')[0].trigger('click')
+    await flushPromises()
+
+    const checkbox = () => wrapper.get<HTMLInputElement>('.toggle-heatmaps input[type="checkbox"]')
+    const contador = () => wrapper.get('.contador-grafico').text()
+    expect(checkbox().element.checked).toBe(false)
+
+    // Sem heatmaps: Tamanho das Questões tem só palavras, metades de caracteres e dispersão
+    await wrapper.find('.btn-avancar').trigger('click')
+    await wrapper.find('.btn-avancar').trigger('click')
+    expect(wrapper.get('.titulo-bloco-analise').text()).toBe('Análise do Tamanho das Questões')
+    expect(contador()).toBe('1/3')
+    expect(wrapper.find('.correlacao-mapa-stub').exists()).toBe(false)
+
+    // Marcado: o heatmap de dificuldade entra na sequência
+    await checkbox().setValue(true)
+    await flushPromises()
+    expect(contador()).toBe('1/4')
+    await wrapper.find('.btn-avancar').trigger('click')
+    expect(wrapper.find('.correlacao-mapa-stub').exists()).toBe(true)
+    wrapper.unmount()
   })
 
   it('mostra número da questão, escore e taxa de acerto no tooltip de formalidade', async () => {
@@ -169,6 +194,9 @@ describe('EnemPage', () => {
     await wrapper.get('#formality').trigger('change')
     await wrapper.get('#distractors').trigger('change')
     await wrapper.get('.analyses-header .filter-aplicar').trigger('click')
+    await flushPromises()
+    // Os heatmaps de formalidade e distratores só entram com o checkbox marcado
+    await wrapper.get('.toggle-heatmaps input[type="checkbox"]').setValue(true)
     await flushPromises()
 
     const graficos = [

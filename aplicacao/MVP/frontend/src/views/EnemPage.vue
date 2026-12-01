@@ -134,6 +134,11 @@
         <p>Selecione um ano para ver as análises disponíveis</p>
       </div>
 
+      <!-- Mostra/oculta todos os heatmaps (sem texto visível; o nome fica só para leitores de tela) -->
+      <label class="toggle-heatmaps">
+        <input type="checkbox" v-model="mostrarHeatmaps" aria-label="Mostrar heatmaps" />
+      </label>
+
       <!-- Modal desativado para upload de novos ENEM -->
       <div v-if="false" style="display: none;">
         <!-- Será implementado futuramente -->
@@ -143,7 +148,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { exportarAnalises, analisesSelecionadas } from '@/services/exportacaoEnem.js'
 import { capturarCartoesCorrelacao } from '@/services/capturaCorrelacoes.js'
 import FilterIcon from '@/components/icons/FilterIcon.vue'
@@ -196,17 +201,34 @@ const GRAFICOS_ENEM = {
   formality: ['desempenho', 'dificuldade-tri', 'correlacoes'],
   distractors: ['dispersao', 'barras', 'matriz', 'correlacoes']
 }
+// Heatmaps da análise (chave "análise:gráfico"); só aparecem quando o checkbox de heatmaps está marcado
+const HEATMAPS_ENEM = [
+  'word-count:mapa-dificuldade',
+  'image:imagem-correlacao',
+  'position:posicao-parametroB',
+  'position:posicao-acertos',
+  'position:posicao-dificuldade',
+  'formality:correlacoes',
+  'distractors:correlacoes'
+]
+const mostrarHeatmaps = ref(false)
+const graficosVisiveis = (analise) => (GRAFICOS_ENEM[analise] ?? []).filter((grafico) =>
+  mostrarHeatmaps.value || !HEATMAPS_ENEM.includes(`${analise}:${grafico}`))
 // Só entram as análises marcadas no filtro aplicado, na ordem de ORDEM_ETAPAS_ENEM
 const analisesEtapas = computed(() => ORDEM_ETAPAS_ENEM.filter((id) => selectedFilters.value.has(id)))
 // Cada passo é um gráfico; análise sem gráfico vira um passo só, com aviso e sem contador
 const passosEnem = computed(() => analisesEtapas.value.flatMap((analise) => {
-  const graficos = GRAFICOS_ENEM[analise] ?? []
+  const graficos = graficosVisiveis(analise)
   if (!graficos.length) return [{ analise, grafico: null, indice: 0, total: 0 }]
   return graficos.map((grafico, i) => ({ analise, grafico, indice: i + 1, total: graficos.length }))
 }))
 // Índice do passo atual dentro de passosEnem (começa no primeiro gráfico)
 const etapaEnem = ref(0)
 const totalPassosEnem = computed(() => passosEnem.value.length)
+// Ao ocultar heatmaps, a etapa atual pode deixar de existir: volta para o último passo disponível
+watch(totalPassosEnem, (total) => {
+  if (etapaEnem.value >= total) etapaEnem.value = Math.max(0, total - 1)
+})
 const passoAtual = computed(() => passosEnem.value[etapaEnem.value] ?? null)
 const rotuloAnaliseDaEtapa = computed(() => filterOptions.find((option) => option.id === passoAtual.value?.analise)?.label ?? '')
 function abrirDetalheDistrator() {
@@ -355,6 +377,32 @@ const uploadNewEnem = () => {
 </script>
 
 <style scoped>
+/* Checkbox fixo no canto inferior direito: só o quadrado, sem texto visível */
+.toggle-heatmaps {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  background: white;
+  border: 2px solid #0070C0;
+  border-radius: 8px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+  cursor: pointer;
+}
+
+.toggle-heatmaps input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  cursor: pointer;
+  accent-color: #0070C0;
+}
+
 .enem-container {
   min-height: 100vh;
   background: linear-gradient(135deg, #E0F2FE 0%, #F0F9FF 100%);
