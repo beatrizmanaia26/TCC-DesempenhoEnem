@@ -137,7 +137,6 @@
           />
         </div>
         <GraficoPalavrasProva v-else-if="passoProvaAtual.grafico === 'palavras'" :questoes="questoesPalavras" />
-        <MapaCalorSpearmanProva v-else-if="passoProvaAtual.grafico === 'mapa-correlacoes'" :questoes="questoesCorrelacao" />
         <CorrelacaoMetadesProva v-else-if="passoProvaAtual.grafico === 'metades-caracteres'" :questoes="questoesCorrelacao" />
         <CorrelacaoProvaGrafico v-else-if="passoProvaAtual.grafico === 'dispersao-itens'" :questoes="questoesCorrelacao" />
         <AnaliseImagensProva v-else-if="passoProvaAtual.grafico?.startsWith('imagem-')" :secao="passoProvaAtual.grafico.replace('imagem-', '')" titulo="" :questoes="questions" />
@@ -173,12 +172,11 @@ import InfoIcon from '@/components/icons/InfoIcon.vue'
 import ArquivoIcon from '@/components/icons/ArquivoIcon.vue'
 import GraficoLeituraQuestoes from '@/components/GraficoLeituraQuestoes.vue'
 import GraficoPalavrasProva from '@/components/GraficoPalavrasProva.vue'
+import CorrelacaoProvaGrafico from '@/components/CorrelacaoProvaGrafico.vue'
+import CorrelacaoMetadesProva from '@/components/CorrelacaoMetadesProva.vue'
 import GraficoFormalidadeProva from '@/components/GraficoFormalidadeProva.vue'
 import AnaliseImagensProva from '@/components/AnaliseImagensProva.vue'
 import AnaliseDistratoresProva from '@/components/AnaliseDistratoresProva.vue'
-import CorrelacaoProvaGrafico from '@/components/CorrelacaoProvaGrafico.vue'
-import CorrelacaoMetadesProva from '@/components/CorrelacaoMetadesProva.vue'
-import MapaCalorSpearmanProva from '@/components/MapaCalorSpearmanProva.vue'
 import { useRouter } from 'vue-router'
 import { useAnalysisStore } from '@/stores/analysisStore'
 import { precalcularSimilaridadesProva } from '@/services/analysisApi.js'
@@ -334,7 +332,7 @@ const showFilterMenu = ref(false)
 // Gráficos de cada análise da prova enviada, na ordem em que aparecem (mesma regra da tela do ENEM)
 const GRAFICOS_PROVA = {
   'reading-time': ['distribuicao-tempo', 'tempo-leitura'],
-  'word-count': ['palavras', 'mapa-correlacoes', 'metades-caracteres', 'dispersao-itens'],
+  'word-count': ['palavras', 'metades-caracteres', 'dispersao-itens'],
   image: ['imagem-presenca', 'imagem-caracteres', 'imagem-acertos', 'imagem-tabela'],
   formality: ['formalidade-tabela', 'formalidade-acertos'],
   distractors: ['matriz-alternativas']

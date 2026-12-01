@@ -13,7 +13,6 @@ vi.mock('../services/analysisApi.js', () => ({
 }))
 vi.mock('../components/GraficoLeituraQuestoes.vue', () => ({ default: { template: '<div class="leitura-stub" />' } }))
 vi.mock('../components/GraficoPalavrasProva.vue', () => ({ default: { template: '<div class="palavras-stub" />' } }))
-vi.mock('../components/MapaCalorSpearmanProva.vue', () => ({ default: { template: '<div class="mapa-stub" />' } }))
 vi.mock('../components/CorrelacaoMetadesProva.vue', () => ({ default: { template: '<div class="metades-stub" />' } }))
 vi.mock('../components/CorrelacaoProvaGrafico.vue', () => ({ default: { template: '<div class="dispersao-stub" />' } }))
 vi.mock('../components/AnaliseImagensProva.vue', () => ({ default: { template: '<div class="imagens-stub" />' } }))
@@ -257,7 +256,7 @@ describe('AnalysisResultsPage (paginação da prova)', () => {
 
     await wrapper.find('.btn-avancar').trigger('click')
     expect(titulo()).toBe('Análise do Tamanho das Questões')
-    expect(contador()).toBe('1/4')
+    expect(contador()).toBe('1/3')
     expect(wrapper.find('.palavras-stub').exists()).toBe(true)
     expect(vi.mocked(precalcularSimilaridadesProva).mock.calls[0]?.[1].aborted).toBe(false)
     wrapper.unmount()
