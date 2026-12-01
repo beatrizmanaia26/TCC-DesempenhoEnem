@@ -84,7 +84,7 @@ describe('EnemPage', () => {
     expect(wrapper.find('.resumo-stub').exists()).toBe(true)
     expect(wrapper.find('.grafico-tempo-stub').exists()).toBe(false)
 
-    // Passo 2/2 da análise de tempo: Tempo de Leitura e Média de Tempo Disponível para Resolver Cada Questão
+    // Passo 2/2 da análise de tempo: Tempo de Leitura e Tempo Disponível para Resolver Cada Questão
     await wrapper.find('.btn-avancar').trigger('click')
     expect(wrapper.find('.grafico-tempo-stub').exists()).toBe(true)
     expect(wrapper.find('.resumo-stub').exists()).toBe(false)

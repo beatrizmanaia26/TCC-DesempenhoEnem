@@ -1,11 +1,11 @@
 <template>
   <div class="tempo-igual">
     <div class="cabecalho">
-      <h3 class="titulo">Tempo disponível por questão</h3>
+      <h3 class="titulo">Tempo disponível para resolver cada questão</h3>
       <InfoIcon warning tooltip="Informação a ser adicionada" />
     </div>
     <p class="subtitulo">
-      Caderno Azul. Tempo igual por questão = restante do dia ÷ número de questões do dia.
+      Caderno Azul. Tempo disponível para resolver cada questão = tempo restante do dia dividido igualmente pelo número de questões do dia.
       A parte colorida é o tempo de leitura estimado da questão; a cinza é o que sobra para resolver.
     </p>
 
@@ -41,7 +41,7 @@
     <div v-else class="dias">
       <div v-for="grupo in gruposVisiveis" :key="grupo.dia" class="dia">
         <h4 class="dia-titulo">
-          Dia {{ grupo.dia }} ({{ grupo.questoes.length }} questões) · {{ grupo.tempoIgual.toFixed(2) }} min por questão
+          Dia {{ grupo.dia }} ({{ grupo.questoes.length }} questões) · {{ formatarMinutos(grupo.tempoIgual) }} por questão
         </h4>
 
         <div class="barras">
@@ -49,7 +49,7 @@
             v-for="questao in grupo.questoes"
             :key="questao.posicao"
             class="barra-linha"
-            :title="`${questao.rotulo}: leitura ${questao.tempo_leitura_minutos.toFixed(2)} min, tempo igual ${grupo.tempoIgual.toFixed(2)} min`"
+            :title="`${questao.rotulo}: leitura ${formatarMinutos(questao.tempo_leitura_minutos)}, tempo igual ${formatarMinutos(grupo.tempoIgual)}`"
           >
             <span class="barra-rotulo">{{ questao.rotulo }}</span>
             <div class="barra-trilho">
@@ -78,6 +78,7 @@ import { computed, ref, watch } from 'vue'
 import http from '@/services/http.js'
 import FilterIcon from '@/components/icons/FilterIcon.vue'
 import InfoIcon from '@/components/icons/InfoIcon.vue'
+import { formatarMinutos } from '@/constants/analysisConfig.js'
 
 const props = defineProps({
   ano: {

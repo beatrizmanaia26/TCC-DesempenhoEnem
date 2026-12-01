@@ -44,9 +44,9 @@ describe('ResumoTempoProva', () => {
     expect(http.get).toHaveBeenCalledWith('/metricas/tempo-resumo', { params: { ano: 2024 } })
     expect(wrapper.text()).toContain('Distribuição do tempo entre leitura e resolução das questões objetivas (por dia ou total).')
     expect(wrapper.findAll('.pizza path')).toHaveLength(3)
-    expect(wrapper.text()).toContain('150.00 min')
-    expect(wrapper.text()).toContain('3.00 min')
-    expect(wrapper.text()).toContain('402.00 min')
+    expect(wrapper.text()).toContain('150 min')
+    expect(wrapper.text()).toContain('3 min')
+    expect(wrapper.text()).toContain('402 min')
   })
 
   it('mostra só o dia escolhido ao clicar em Aplicar', async () => {
@@ -59,8 +59,8 @@ describe('ResumoTempoProva', () => {
     await wrapper.find('.filter-aplicar').trigger('click')
 
     expect(wrapper.text()).toContain('Distribuição do tempo entre leitura e resolução das questões objetivas (por dia ou total).')
-    expect(wrapper.text()).toContain('100.00 min')
-    expect(wrapper.text()).toContain('153.00 min')
+    expect(wrapper.text()).toContain('100 min')
+    expect(wrapper.text()).toContain('153 min')
     expect(wrapper.text()).not.toContain('555.00')
   })
 

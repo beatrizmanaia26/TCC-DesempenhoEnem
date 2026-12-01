@@ -49,7 +49,7 @@
           <span class="legenda-cor" :style="{ background: fatia.cor }"></span>
           <span class="legenda-rotulo">{{ fatia.rotulo }}</span>
           <InfoIcon v-if="fatia.dica" :tooltip="fatia.dica" :largura="320" />
-          <span class="legenda-valor">{{ fatia.valor.toFixed(2) }} min ({{ formatarPercentual(fatia.percentual) }}%)</span>
+          <span class="legenda-valor">{{ formatarMinutos(fatia.valor) }} ({{ formatarPercentual(fatia.percentual) }}%)</span>
         </li>
       </ul>
     </div>
@@ -62,7 +62,7 @@ import http from '../services/http.js'
 import FilterIcon from './icons/FilterIcon.vue'
 import InfoIcon from './icons/InfoIcon.vue'
 import { TEXTO_RESUMO_TEMPO, DICA_TEXTOS_INTRO_ENEM } from '../config/textosAnalises.js'
-import { formatarPercentual } from '../constants/analysisConfig.js'
+import { formatarPercentual, formatarMinutos } from '../constants/analysisConfig.js'
 
 const props = defineProps({
   ano: {
@@ -139,9 +139,9 @@ const fatias = computed(() => {
   const { total, questoes, textos, restante } = dadosFiltrados.value
 
   const itens = [
-    { chave: 'questoes', rotulo: 'Tempo gasto para leitura das questões', valor: questoes, cor: CORES.questoes },
-    { chave: 'textos', rotulo: 'Tempo gasto para leitura dos textos introdutórios', valor: textos, cor: CORES.textos, dica: DICA_TEXTOS_INTRO_ENEM },
-    { chave: 'restante', rotulo: 'Tempo disponível para análise e resolução das questões', valor: restante, cor: CORES.restante }
+    { chave: 'questoes', rotulo: 'Tempo estimado para leitura das questões', valor: questoes, cor: CORES.questoes },
+    { chave: 'textos', rotulo: 'Tempo estimado para leitura dos textos introdutórios', valor: textos, cor: CORES.textos, dica: DICA_TEXTOS_INTRO_ENEM },
+    { chave: 'restante', rotulo: 'Tempo disponível estimado para análise e resolução das questões', valor: restante, cor: CORES.restante }
   ]
 
   let anguloAtual = 0

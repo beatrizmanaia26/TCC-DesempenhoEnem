@@ -40,7 +40,7 @@ describe('GraficoTempoLeitura', () => {
     await flushPromises()
 
     expect(http.get).toHaveBeenCalledWith('/metricas/tempo-leitura-questoes', { params: { ano: 2024, cor: 'Azul' } })
-    expect(wrapper.text()).toContain('Comparativo do tempo de leitura individual de cada questão frente ao tempo médio de resolução por item.')
+    expect(wrapper.text()).toContain('Tempo de Leitura e Tempo Disponível para Resolver Cada Questão')
     expect(wrapper.text()).toContain('Dia 1 (2 questões)')
     expect(wrapper.text()).toContain('Dia 2 (1 questão)')
     expect(wrapper.findAll('.barra-linha')).toHaveLength(3)
@@ -237,7 +237,7 @@ describe('GraficoTempoLeitura', () => {
     await flushPromises()
     await wrapper.find('.barra-trilho').trigger('mouseenter', { clientX: 10, clientY: 10 })
 
-    expect(wrapper.find('.dica-flutuante').text()).toContain('5.00 min (restante do dia ÷ 2 questões)')
+    expect(wrapper.find('.dica-flutuante').text()).toContain('5 min (tempo restante do dia dividido igualmente pelas 2 questões)')
   })
 
   it('filtra por dificuldade Fácil só ao clicar em Aplicar e esconde as demais', async () => {

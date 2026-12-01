@@ -120,7 +120,7 @@
                 <span class="legenda-cor" :style="{ background: fatia.cor }"></span>
                 <span class="legenda-rotulo">{{ fatia.rotulo }}</span>
                 <InfoIcon v-if="fatia.dica" :tooltip="fatia.dica" :largura="320" />
-                <span class="legenda-valor">{{ fatia.valor.toFixed(2) }} min ({{ formatarPercentual(fatia.percentual) }}%)</span>
+                <span class="legenda-valor">{{ formatarMinutos(fatia.valor) }} ({{ formatarPercentual(fatia.percentual) }}%)</span>
               </li>
             </ul>
           </div>
@@ -182,7 +182,7 @@ import MapaCalorSpearmanProva from '@/components/MapaCalorSpearmanProva.vue'
 import { useRouter } from 'vue-router'
 import { useAnalysisStore } from '@/stores/analysisStore'
 import { precalcularSimilaridadesProva } from '@/services/analysisApi.js'
-import { DEFAULT_READING_SPEED, TODOS_TIPOS_ANALISE, ANALYSIS_TYPE_OPTIONS, formatarPercentual } from '@/constants/analysisConfig'
+import { DEFAULT_READING_SPEED, TODOS_TIPOS_ANALISE, ANALYSIS_TYPE_OPTIONS, formatarPercentual, formatarMinutos } from '@/constants/analysisConfig'
 import { REFERENCIA_VELOCIDADE_URL, DICA_TEXTOS_INTRO_PROVA_ENVIADA } from '@/config/textosAnalises.js'
 
 const store = useAnalysisStore()
@@ -247,12 +247,12 @@ const tempoMedioPorQuestao = computed(() => questions.value.length
   ? timeDistribution.value.restante / questions.value.length
   : 0)
 const tooltipLeitura = computed(() => [
-  'Compara o tempo de leitura de cada questão com o tempo médio de resolução. A linha preta marca esse tempo médio e a barra cinza mostra a margem restante para resolver o item.',
+  'Compara o tempo de leitura de cada questão com o tempo disponível para resolvê-la. A linha preta marca esse tempo por questão e a barra cinza mostra a margem restante para resolver o item.',
   '',
   'Cálculos:',
   `• Leitura da questão = caracteres da questão ÷ ${readingSpeed.value} (enunciado e alternativas, sem espaços).`,
-  `• Tempo médio (linha preta) = tempo restante da prova ÷ ${questions.value.length} questões.`,
-  `• Margem (barra cinza até a linha preta) = máx(0, tempo médio − leitura da questão) (fatia do tempo restante dividida igualmente entre as ${questions.value.length} questões; zera se a leitura ultrapassar a linha preta).`
+  `• Tempo disponível para resolver cada questão (linha preta) = tempo restante da prova dividido igualmente pelas ${questions.value.length} questões.`,
+  `• Margem (barra cinza até a linha preta) = máx(0, tempo disponível − leitura da questão) (fatia do tempo restante dividida igualmente entre as ${questions.value.length} questões; zera se a leitura ultrapassar a linha preta).`
 ].join('\n'))
 
 const difficultyLevels = [
@@ -452,9 +452,9 @@ function caminhoSetor(inicioGraus, fimGraus) {
 const fatiasTempo = computed(() => {
   const { total, questoes, textos, restante } = timeDistribution.value
   const itens = [
-    { chave: 'questoes', rotulo: 'Tempo gasto para leitura das questões', valor: questoes, cor: CORES_TEMPO.questoes },
-    { chave: 'textos', rotulo: 'Tempo gasto para leitura dos textos introdutórios', valor: textos, cor: CORES_TEMPO.textos, dica: DICA_TEXTOS_INTRO_PROVA_ENVIADA },
-    { chave: 'restante', rotulo: 'Tempo disponível para análise e resolução das questões', valor: restante, cor: CORES_TEMPO.restante }
+    { chave: 'questoes', rotulo: 'Tempo estimado para leitura das questões', valor: questoes, cor: CORES_TEMPO.questoes },
+    { chave: 'textos', rotulo: 'Tempo estimado para leitura dos textos introdutórios', valor: textos, cor: CORES_TEMPO.textos, dica: DICA_TEXTOS_INTRO_PROVA_ENVIADA },
+    { chave: 'restante', rotulo: 'Tempo disponível estimado para análise e resolução das questões', valor: restante, cor: CORES_TEMPO.restante }
   ]
 
   let anguloAtual = 0

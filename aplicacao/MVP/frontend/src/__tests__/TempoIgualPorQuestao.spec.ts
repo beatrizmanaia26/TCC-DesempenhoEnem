@@ -51,8 +51,8 @@ describe('TempoIgualPorQuestao', () => {
     const wrapper = mount(TempoIgualPorQuestao, { props: { ano: 2024 } })
     await flushPromises()
 
-    expect(wrapper.text()).toContain('5.00 min por questão')
-    expect(wrapper.text()).toContain('15.00 min por questão')
+    expect(wrapper.text()).toContain('5 min por questão')
+    expect(wrapper.text()).toContain('15 min por questão')
   })
 
   it('mostra uma barra por questão, sem repetir Q1 a Q5', async () => {

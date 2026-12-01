@@ -3,6 +3,7 @@ import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { filtrarDia, filtrarPalavras, filtrarTempoLeitura } from './filtrosAnalise.js'
 import { obterInfoProva } from '../config/enemConstants.js'
+import { formatarMinutos } from '../constants/analysisConfig.js'
 import { TEXTO_RESUMO_TEMPO, TEXTO_TEMPO_LEITURA, TEXTO_PALAVRAS } from '../config/textosAnalises.js'
 
 // Monta as três seções de análise a partir das respostas das rotas de métricas.
@@ -266,7 +267,7 @@ function desenharLegendaPizza(doc, fatias, x, y) {
     doc.setTextColor(...COR_TEXTO)
     doc.text(fatia.rotulo, x + 7, linhaY)
     doc.setTextColor(...COR_VALOR)
-    doc.text(`${fatia.valor.toFixed(2)} min (${fatia.percentual.toFixed(1)}%)`, x + 7, linhaY + 3.5)
+    doc.text(`${formatarMinutos(fatia.valor)} (${fatia.percentual.toFixed(1)}%)`, x + 7, linhaY + 3.5)
   })
 }
 
@@ -276,9 +277,9 @@ export function fatiasDaPizza(resumo) {
   const soma = (campo) => dias.reduce((acumulado, dia) => acumulado + dia[campo], 0)
   const total = soma('tempo_total_min')
   const itens = [
-    { rotulo: 'Tempo gasto para leitura das questões', valor: soma('tempo_questoes_min'), cor: [0, 112, 192] },
-    { rotulo: 'Tempo gasto para leitura dos textos introdutórios', valor: soma('tempo_textos_min'), cor: [147, 197, 253] },
-    { rotulo: 'Tempo disponível para análise e resolução das questões', valor: soma('tempo_restante_min'), cor: [16, 185, 129] }
+    { rotulo: 'Tempo estimado para leitura das questões', valor: soma('tempo_questoes_min'), cor: [0, 112, 192] },
+    { rotulo: 'Tempo estimado para leitura dos textos introdutórios', valor: soma('tempo_textos_min'), cor: [147, 197, 253] },
+    { rotulo: 'Tempo disponível estimado para análise e resolução das questões', valor: soma('tempo_restante_min'), cor: [16, 185, 129] }
   ]
   return itens.map((item) => ({ ...item, percentual: total ? (item.valor / total) * 100 : 0 }))
 }
@@ -294,8 +295,8 @@ function desenharGraficoTempo(doc, questoes, restantePorDia, y) {
   const topo = garantirEspaco(doc, y, 40)
   let cursor = desenharCabecalhoGrafico(
     doc,
-    'Tempo de Leitura e Média de Tempo Disponível para Resolver Cada Questão',
-    'Compara o tempo de leitura de cada questão com o tempo médio de resolução por item. A linha preta marca essa média diária e a faixa cinza mostra o tempo restante até ela.',
+    'Tempo de Leitura e Tempo Disponível para Resolver Cada Questão',
+    'Compara o tempo de leitura de cada questão com o tempo disponível para resolvê-la. A linha preta marca esse tempo por questão e a faixa cinza mostra o tempo restante até ele.',
     topo + 6
   )
   cursor = desenharLegenda(
@@ -303,7 +304,7 @@ function desenharGraficoTempo(doc, questoes, restantePorDia, y) {
     [
       { degrade: true, rotulo: 'Tempo de leitura' },
       { cor: COR_RESTANTE, rotulo: 'Tempo restante até a média' },
-      { linha: true, rotulo: 'Tempo médio por questão' }
+      { linha: true, rotulo: 'Tempo disponível para resolver cada questão' }
     ],
     cursor
   )

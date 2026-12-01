@@ -73,16 +73,16 @@ export const LINKS_TERMOS = [
 ]
 
 export const TEXTO_TEMPO_LEITURA = {
-  titulo: 'Tempo de Leitura e Média de Tempo Disponível para Resolver Cada Questão',
+  titulo: 'Tempo de Leitura e Tempo Disponível para Resolver Cada Questão',
   subtitulo:
-    'Comparativo do tempo de leitura individual de cada questão frente ao tempo médio de resolução por item.',
+    'Comparativo do tempo de leitura de cada questão frente ao tempo disponível para resolvê-la.',
   explicacao: [
-    'Compara o tempo de leitura de cada questão com o tempo médio de resolução. A linha preta marca essa média diária e a barra cinza claro até a linha preta mostra o tempo restante para resolver o item.',
+    'Compara o tempo de leitura de cada questão com o tempo disponível para resolvê-la. A linha preta marca esse tempo por questão e a barra cinza claro até a linha preta mostra a margem restante para resolver o item.',
     '',
     'Cálculos:',
     '• Leitura da Questão = caracteres da questão ÷ 1.100 (enunciado e opções, sem espaços; Q1 a Q5 exibem os 2 idiomas).',
-    '• Tempo Médio (Linha Preta) = tempo restante do dia ÷ 90 questões (desconta leitura total e os 75 min da redação do Dia 1; considera 90 itens pois o aluno escolhe só 1 idioma).',
-    '• Margem (Barra Cinza até a Linha Preta) = máx(0, Tempo Médio − Tempo de Leitura) (fatia do tempo restante do dia dividida igualmente entre as 90 questões; zera se a leitura ultrapassar a linha preta).'
+    '• Tempo Disponível para Resolver Cada Questão (Linha Preta) = tempo restante do dia dividido igualmente pelas 90 questões (desconta leitura total e os 75 min da redação do Dia 1; considera 90 itens pois o aluno escolhe só 1 idioma).',
+    '• Margem (Barra Cinza até a Linha Preta) = máx(0, Tempo Disponível − Tempo de Leitura) (fatia do tempo restante do dia dividida igualmente entre as 90 questões; zera se a leitura ultrapassar a linha preta).'
   ]
 }
 

@@ -1,7 +1,7 @@
 <template>
   <div class="grafico-tempo">
     <div class="grafico-cabecalho">
-      <h3 class="grafico-titulo">Tempo de Leitura e Média de Tempo Disponível para Resolver Cada Questão</h3>
+      <h3 class="grafico-titulo">Tempo de Leitura e Tempo Disponível para Resolver Cada Questão</h3>
       <InfoIcon warning :tooltip="tooltip" />
       <div class="filter-wrapper">
         <button type="button" class="filter-btn" @click="alternarMenuFiltro">
@@ -49,11 +49,11 @@
       </div>
     </div>
     <p class="grafico-subtitulo">
-      Comparativo do tempo de leitura individual de cada questão frente ao tempo médio de resolução por item.
+      Comparativo do tempo de leitura de cada questão frente ao tempo disponível para resolvê-la.
     </p>
     <div class="legenda-grafico">
       <span class="legenda-item"><span class="legenda-quadrado legenda-quadrado-azul"></span>Tempo de leitura individual de cada questão</span>
-      <span class="legenda-item legenda-media-texto">Tempo médio por questão: {{ tempoMedio.toFixed(2) }} min</span>
+      <span class="legenda-item legenda-media-texto">Tempo disponível para resolver cada questão: {{ formatarMinutos(tempoMedio) }}</span>
       <InfoIcon warning :tooltip="textoCalculoMedia" />
     </div>
     <div v-if="itensFiltrados.length === 0" class="sem-resultado">
@@ -81,11 +81,11 @@
             >
               <div
                 class="barra barra-leitura"
-                :title="`${item.rotulo}: ${item.caracteres} caracteres, ${item.minutos.toFixed(2)} min`"
+                :title="`${item.rotulo}: ${item.caracteres} caracteres, ${formatarMinutos(item.minutos)}`"
                 :style="{ width: percentualLeitura(item.minutos) + '%' }"
               ></div>
             </div>
-            <span class="barra-valor">{{ item.minutos.toFixed(2) }} min</span>
+            <span class="barra-valor">{{ formatarMinutos(item.minutos) }}</span>
           </div>
         </div>
       </div>
@@ -100,6 +100,7 @@ import FilterIcon from '@/components/icons/FilterIcon.vue'
 import InfoIcon from '@/components/icons/InfoIcon.vue'
 import { aplicarMetrica, filtrarDificuldade } from '@/services/filtrosAnalise.js'
 import { DICA_OUTLIERS_TEMPO, DICA_DESVIO_TEMPO } from '@/config/textosAnalises.js'
+import { formatarMinutos } from '@/constants/analysisConfig.js'
 
 /*
  * itens: [{ rotulo: 'Q1', caracteres, minutos, dificuldade }, ...]
@@ -190,13 +191,13 @@ const percentualLeitura = (minutos) => (minutos / escalaLeitura.value) * 100
 
 // Texto do ! ao lado da legenda: explica de onde vem a linha do tempo médio por questão
 const textoCalculoMedia = computed(() =>
-  `Tempo médio por questão: ${props.tempoMedio.toFixed(2)} min.\nO tempo total da prova, descontado o tempo de leitura das questões e dos textos introdutórios, é dividido igualmente entre as ${props.totalQuestoes} questões.`
+  `Tempo disponível para resolver cada questão: ${formatarMinutos(props.tempoMedio)}.\nÉ o tempo restante da prova, descontado o tempo de leitura das questões e dos textos introdutórios, dividido igualmente pelas ${props.totalQuestoes} questões.`
 )
 
 // Dica flutuante ao passar o mouse sobre o trilho (mesmo comportamento do gráfico do ENEM)
 const dica = ref(null)
 const textoDica = computed(() =>
-  `Tempo para resolver cada questão: ${props.tempoMedio.toFixed(2)} min (restante da prova ÷ ${props.totalQuestoes} questões).`
+  `Tempo disponível para resolver cada questão: ${formatarMinutos(props.tempoMedio)} (tempo restante da prova dividido igualmente pelas ${props.totalQuestoes} questões).`
 )
 const mostrarDica = (evento) => {
   dica.value = { x: evento.clientX + 12, y: evento.clientY + 12, texto: textoDica.value }

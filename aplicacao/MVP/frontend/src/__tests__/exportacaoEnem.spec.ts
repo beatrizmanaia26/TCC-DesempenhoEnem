@@ -80,9 +80,9 @@ describe('exportacaoEnem', () => {
     const soma = fatias.reduce((total, fatia) => total + fatia.percentual, 0)
     expect(soma).toBeCloseTo(100, 6)
     expect(fatias.map((fatia) => fatia.rotulo)).toEqual([
-      'Tempo gasto para leitura das questões',
-      'Tempo gasto para leitura dos textos introdutórios',
-      'Tempo disponível para análise e resolução das questões'
+      'Tempo estimado para leitura das questões',
+      'Tempo estimado para leitura dos textos introdutórios',
+      'Tempo disponível estimado para análise e resolução das questões'
     ])
     expect(fatias[0]?.valor).toBe(120)
   })

@@ -106,7 +106,7 @@
     </p>
     <div class="legenda-grafico">
       <span class="legenda-item"><span class="legenda-quadrado legenda-quadrado-azul"></span>Tempo de leitura individual de cada questão</span>
-      <span class="legenda-item"><span class="legenda-quadrado legenda-quadrado-cinza"></span>Tempo médio de resolução por item<template v-if="textoTempoIgualLegenda">: {{ textoTempoIgualLegenda }}</template></span>
+      <span class="legenda-item"><span class="legenda-quadrado legenda-quadrado-cinza"></span>Tempo disponível para resolver cada questão<template v-if="textoTempoIgualLegenda">: {{ textoTempoIgualLegenda }}</template></span>
       <InfoIcon warning :tooltip="textoCalculoMedia" />
     </div>
 
@@ -133,7 +133,7 @@
               v-for="questao in grupo.questoes"
               :key="`${questao.posicao}-${questao.idioma}`"
               class="barra-linha"
-              :title="`${questao.rotulo}: ${questao.caracteres} caracteres, ${questao.tempo_leitura_minutos.toFixed(2)} min`"
+              :title="`${questao.rotulo}: ${questao.caracteres} caracteres, ${formatarMinutos(questao.tempo_leitura_minutos)}`"
             >
               <span class="barra-rotulo">{{ rotuloQuestao(questao) }}</span>
               <div
@@ -149,7 +149,7 @@
                 ></div>
                 <div class="barra-marca" :style="{ left: larguraBarra(tempoIgualDia(grupo.dia)) }"></div>
               </div>
-              <span class="barra-valor">{{ questao.tempo_leitura_minutos.toFixed(2) }} min</span>
+              <span class="barra-valor">{{ formatarMinutos(questao.tempo_leitura_minutos) }}</span>
             </div>
           </div>
 
@@ -166,6 +166,7 @@ import http from '@/services/http.js'
 import { ENEM_CONSTANTS } from '@/config/enemConstants.js'
 import { TEXTO_TEMPO_LEITURA, DICA_OUTLIERS_TEMPO, DICA_DESVIO_TEMPO } from '@/config/textosAnalises.js'
 import { filtrarTempoLeitura } from '@/services/filtrosAnalise.js'
+import { formatarMinutos } from '@/constants/analysisConfig.js'
 import { opcoesCorDoAno } from '@/config/coresProva.js'
 import FilterIcon from '@/components/icons/FilterIcon.vue'
 import InfoIcon from '@/components/icons/InfoIcon.vue'
@@ -333,18 +334,18 @@ const restantePorQuestao = (questao) => Math.max(0, tempoIgualDia(questao.dia) -
 
 // Texto ao lado da legenda: tempo médio por item de cada dia visível no filtro
 const textoTempoIgualLegenda = computed(() =>
-  grupos.value.map((grupo) => `Dia ${grupo.dia}: ${tempoIgualDia(grupo.dia).toFixed(2)} min`).join(' · ')
+  grupos.value.map((grupo) => `Dia ${grupo.dia}: ${formatarMinutos(tempoIgualDia(grupo.dia))}`).join(' · ')
 )
 
 // Texto do ! ao lado da legenda: o tempo restante de cada dia é dividido igualmente entre as questões do dia
 const textoCalculoMedia =
-  'Tempo médio por questão: tempo restante do dia ÷ número de questões do dia.\nO tempo total do dia, descontado o tempo de leitura do caderno (no Dia 1, também os 75 min da redação), é dividido igualmente entre as questões daquele dia.'
+  'Tempo disponível para resolver cada questão: tempo restante do dia dividido igualmente pelo número de questões do dia.\nÉ o tempo total do dia, descontado o tempo de leitura do caderno (no Dia 1, também os 75 min da redação), dividido igualmente entre as questões daquele dia.'
 
 const textoDicaTempoIgual = (dia) => {
   const duplicadas = duplicadasDoDia(dia)
   const palavraQuestao = duplicadas === 1 ? 'questão' : 'questões'
   const extra = duplicadas > 0 ? ` Esse tempo considera ${duplicadas} ${palavraQuestao} de inglês ou espanhol, não ambas.` : ''
-  return `Tempo para resolver cada questão: ${tempoIgualDia(dia).toFixed(2)} min (restante do dia ÷ ${questoesDistintasDoDia(dia)} questões).${extra}`
+  return `Tempo disponível para resolver cada questão: ${formatarMinutos(tempoIgualDia(dia))} (tempo restante do dia dividido igualmente pelas ${questoesDistintasDoDia(dia)} questões).${extra}`
 }
 
 const mostrarDica = (evento, questao) => {

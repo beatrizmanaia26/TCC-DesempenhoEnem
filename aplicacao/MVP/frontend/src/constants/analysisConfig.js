@@ -11,6 +11,17 @@ export function formatarPercentual(valor) {
   const casas = Math.min(6, Math.ceil(-Math.log10(Math.abs(numero))) + 1)
   return numero.toFixed(casas)
 }
+// Converte minutos decimais em minutos e segundos: 3.86 vira "3 min 52 s" (e não "3 min 86")
+export function formatarMinutos(valor) {
+  const segundosTotais = Math.round((Number(valor) || 0) * 60)
+  const minutos = Math.floor(segundosTotais / 60)
+  const segundos = segundosTotais % 60
+  if (minutos === 0) return `${segundos} s`
+  if (segundos === 0) return `${minutos} min`
+  return `${minutos} min ${segundos} s`
+}
+
+
 
 export const MAX_EXAM_DURATION_HOURS = 6
 
