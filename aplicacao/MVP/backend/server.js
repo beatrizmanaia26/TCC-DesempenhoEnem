@@ -63,6 +63,7 @@ app.use(cors({
   allowedHeaders: ['Content-Type']
 }))
 registrarSimilaridadeProva(app, express.json({ limit: '2mb' }))
+require('./formalidadeProva.cjs').registrarFormalidadeProva(app, express.json({ limit: '2mb' }))
 
 app.use(express.json())
 

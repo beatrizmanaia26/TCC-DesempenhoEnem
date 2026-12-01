@@ -3,10 +3,11 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import AnalysisResultsPage from '../views/AnalysisResultsPage.vue'
 import { useAnalysisStore } from '../stores/analysisStore'
-import { calcularSimilaridadesProva, precalcularSimilaridadesProva } from '../services/analysisApi.js'
+import { calcularFormalidadeProva, calcularSimilaridadesProva, precalcularSimilaridadesProva } from '../services/analysisApi.js'
 
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('../services/analysisApi.js', () => ({
+  calcularFormalidadeProva: vi.fn(),
   calcularSimilaridadesProva: vi.fn(),
   precalcularSimilaridadesProva: vi.fn(),
 }))
@@ -17,24 +18,23 @@ vi.mock('../components/CorrelacaoMetadesProva.vue', () => ({ default: { template
 vi.mock('../components/CorrelacaoProvaGrafico.vue', () => ({ default: { template: '<div class="dispersao-stub" />' } }))
 vi.mock('../components/AnaliseImagensProva.vue', () => ({ default: { template: '<div class="imagens-stub" />' } }))
 
-const questao = (n: number) => ({
+const questao = (n: number, taxa: number | null = 50) => ({
   questao: n,
   texto: 'Texto da questão com algumas palavras para contar',
   quantidade_palavras: 10,
   tem_imagem: n % 2 === 0,
   alternativas: [{ letra: 'A', texto: 'um' }, { letra: 'B', texto: 'dois' }],
   dificuldade: 'facil',
-  taxa_acerto_percentual: 50
+  taxa_acerto_percentual: taxa
 })
 
-const montar = (analysisTypes: string[]) => {
-  const pinia = createPinia()
+const montar = (analysisTypes: string[], questions = [{ ...questao(1), gabarito: 'B' }, questao(2)], pinia = createPinia()) => {
   setActivePinia(pinia)
   const store = useAnalysisStore()
   store.setAnalysisPayload({
     fileName: 'prova.pdf',
     textos_introdutorios: [],
-    questions: [{ ...questao(1), gabarito: 'B' }, questao(2)],
+    questions,
     config: { analysisTypes, hours: 1, minutes: 0, readingSpeedMode: 'default' }
   })
   return mount(AnalysisResultsPage, { global: { plugins: [pinia] } })
@@ -45,6 +45,192 @@ describe('AnalysisResultsPage (paginação da prova)', () => {
     window.scrollTo = vi.fn() as unknown as typeof window.scrollTo
     vi.mocked(calcularSimilaridadesProva).mockReset()
     vi.mocked(precalcularSimilaridadesProva).mockReset()
+    vi.mocked(calcularFormalidadeProva).mockReset()
+  })
+
+  it('reaproveita o escore da tabela na dispersão e inclui taxa de acerto de 0%', async () => {
+    vi.mocked(calcularFormalidadeProva).mockResolvedValue([0.9986, 0.5, null])
+    const wrapper = montar(['formality'], [
+      questao(1, 0),
+      questao(2, null),
+      questao(3, 50)
+    ])
+    await flushPromises()
+    expect(wrapper.get('tbody').text()).toContain('0,9986')
+    expect(wrapper.findAll('tbody tr').map(linha => linha.findAll('td').map(celula => celula.text()))).toEqual([
+      ['0,9986', 'Formal', '0.0%'],
+      ['0,5000', 'Informal', 'Não informado'],
+      ['Indisponível', 'Indisponível', '50.0%']
+    ])
+
+    await wrapper.get('.btn-avancar').trigger('click')
+    expect(wrapper.findAll('.formalidade-prova circle')).toHaveLength(1)
+    const ponto = wrapper.get('.formalidade-prova circle')
+    expect(wrapper.get('.grafico-cabecalho .info-icon-wrapper').text()).toContain('total de estudantes')
+    const detalhes = wrapper.get('details')
+    expect(detalhes.attributes('open')).toBeUndefined()
+    expect(detalhes.get('summary').text()).toBe('Mais informações sobre este gráfico')
+    expect(detalhes.get('.correlacao-notas').text()).toContain('questão da prova enviada')
+    await ponto.trigger('mouseenter')
+    expect(document.body.querySelector('.tooltip-mouse')?.textContent).toBe(
+      'Questão 1\nEscore de formalidade: 0,9986\nTaxa de acerto: 0%'
+    )
+    await ponto.trigger('mouseleave')
+    expect(document.body.querySelector('.tooltip-mouse')).toBeNull()
+    await ponto.trigger('focus')
+    expect(document.body.querySelector('.tooltip-mouse')).not.toBeNull()
+    await ponto.trigger('keydown', { key: 'Escape' })
+    expect(document.body.querySelector('.tooltip-mouse')).toBeNull()
+    expect(calcularFormalidadeProva).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
+  it('inicia a formalidade em segundo plano antes de abrir a tabela', async () => {
+    let concluir!: (escores: number[]) => void
+    vi.mocked(calcularFormalidadeProva).mockImplementation((_questoes, _signal, progresso) => {
+      progresso(1, [[0, 0.9986]])
+      return new Promise(resolve => { concluir = resolve })
+    })
+    const wrapper = montar(['reading-time', 'formality'])
+    expect(wrapper.get('.titulo-bloco-analise').text()).toBe('Análise do Tempo de Prova')
+    expect(calcularFormalidadeProva).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('.formalidade-prova').exists()).toBe(false)
+
+    await wrapper.get('.btn-avancar').trigger('click')
+    await wrapper.get('.btn-avancar').trigger('click')
+    expect(wrapper.findAll('tbody tr')).toHaveLength(1)
+    expect(wrapper.get('tbody').text()).toContain('0,9986')
+    expect(wrapper.get('.contagem-carregamento').text()).toBe('1 de 2 questões analisadas')
+    expect(calcularFormalidadeProva).toHaveBeenCalledTimes(1)
+    concluir([0.9986, 0.995])
+    await flushPromises()
+    wrapper.unmount()
+  })
+
+  it('continua o cálculo ao sair e reaproveita o progresso e o resultado ao voltar', async () => {
+    let concluir!: (escores: number[]) => void
+    let atualizarProgresso!: (analisadas: number, lote: [number, number | null][]) => void
+    vi.mocked(calcularFormalidadeProva).mockImplementation((_questoes, _signal, progresso) => {
+      atualizarProgresso = progresso
+      return new Promise(resolve => { concluir = resolve })
+    })
+    const pinia = createPinia()
+    const questoes = [questao(1), questao(2)]
+    let wrapper = montar(['formality'], questoes, pinia)
+    expect(wrapper.get('[role="progressbar"]').attributes('aria-valuenow')).toBe('0')
+    wrapper.unmount()
+
+    atualizarProgresso(1, [[1, 0.995]])
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      wrapper = montar(['formality'], questoes, pinia)
+      expect(wrapper.get('[role="progressbar"]').attributes('aria-valuenow')).toBe('1')
+      expect(wrapper.get('.contagem-carregamento').text()).toBe('1 de 2 questões analisadas')
+      expect(wrapper.findAll('tbody th').map(celula => celula.text())).toEqual(['Q2'])
+      expect(wrapper.get('tbody').text()).toContain('0,9950')
+      await wrapper.get('.btn-avancar').trigger('click')
+      expect(wrapper.findAll('.desempenho-svg circle')).toHaveLength(1)
+      expect(wrapper.get('.desempenho-svg circle').attributes('aria-label')).toContain('Questão 2')
+      await wrapper.get('.btn-navegacao:not(.btn-avancar)').trigger('click')
+      vi.advanceTimersByTime(14_999)
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find('.sugestao-filtro').exists()).toBe(false)
+      vi.advanceTimersByTime(1)
+      await wrapper.vm.$nextTick()
+      expect(wrapper.get('.sugestao-filtro').text()).toContain('desmarque Análise do Formalismo')
+    } finally {
+      vi.useRealTimers()
+    }
+    concluir([0.9986, 0.995])
+    await flushPromises()
+    expect(wrapper.find('.sugestao-filtro').exists()).toBe(false)
+    expect(wrapper.get('tbody').text()).toContain('0,9986')
+    wrapper.unmount()
+
+    wrapper = montar(['formality'], questoes.map(questao => ({ ...questao, taxa_acerto_percentual: 10 })), pinia)
+    expect(wrapper.get('tbody').text()).toContain('0,9986')
+    expect(calcularFormalidadeProva).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
+  it('aplica filtros separados na tabela e no gráfico de formalidade', async () => {
+    vi.mocked(calcularFormalidadeProva).mockResolvedValue([0.9, 0.5, 0.8])
+    const wrapper = montar(['formality'], [
+      { ...questao(1, 25), dificuldade: 'facil' },
+      { ...questao(2, 75), dificuldade: 'medio' },
+      { ...questao(3, null), dificuldade: 'dificil' }
+    ])
+    await flushPromises()
+
+    const abrirFiltro = () => wrapper.get('.formalidade-prova .filter-wrapper .filter-btn').trigger('click')
+    const selecionar = (grupo: string, valor: string) =>
+      wrapper.get(`input[name="formalidade-prova-${grupo}"][value="${valor}"]`).setValue(true)
+    const aplicar = () => wrapper.get('.formalidade-prova .filter-aplicar').trigger('click')
+
+    await abrirFiltro()
+    expect(wrapper.get('.formalidade-prova .filter-menu').text()).not.toContain('PRESENÇA DE IMAGEM')
+    await selecionar('classe', 'formal')
+    await selecionar('dificuldade', 'dificil')
+    expect(wrapper.findAll('tbody tr')).toHaveLength(3)
+    await aplicar()
+    expect(wrapper.findAll('tbody th').map(celula => celula.text())).toEqual(['Q3'])
+
+    await wrapper.get('.btn-avancar').trigger('click')
+    expect(wrapper.findAll('.desempenho-svg circle')).toHaveLength(2)
+    await abrirFiltro()
+    await selecionar('acertos', 'media')
+    await aplicar()
+    expect(wrapper.findAll('.desempenho-svg circle')).toHaveLength(1)
+    expect(wrapper.get('.desempenho-svg circle').attributes('aria-label')).toContain('Questão 2')
+
+    await abrirFiltro()
+    await wrapper.get('.formalidade-prova .filter-limpar').trigger('click')
+    await aplicar()
+    expect(wrapper.findAll('.desempenho-svg circle')).toHaveLength(2)
+
+    await wrapper.get('.btn-navegacao:not(.btn-avancar)').trigger('click')
+    expect(wrapper.findAll('tbody th').map(celula => celula.text())).toEqual(['Q3'])
+    expect(calcularFormalidadeProva).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
+  it('exibe a tabela sem acertos e mostra apenas o aviso na etapa da dispersão', async () => {
+    vi.mocked(calcularFormalidadeProva).mockResolvedValue([0.9986])
+    const wrapper = montar(['formality'], [questao(1, null)])
+    await flushPromises()
+    expect(wrapper.get('tbody').text()).toContain('0,9986')
+    await wrapper.get('.btn-avancar').trigger('click')
+    expect(wrapper.get('.correlacao-status[role="note"]').text()).toContain('informe os acertos por questão')
+    expect(wrapper.find('.formalidade-prova').exists()).toBe(false)
+    expect(calcularFormalidadeProva).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
+  })
+
+  it('amplia o trecho central, mantém os extremos e marca as mudanças de escala', async () => {
+    const questoes = Array.from({ length: 20 }, (_, indice) => questao(indice + 1))
+    vi.mocked(calcularFormalidadeProva).mockResolvedValue([0, ...Array(18).fill(0.9986), 1])
+    const wrapper = montar(['formality'], questoes)
+    await flushPromises()
+    await wrapper.get('.btn-avancar').trigger('click')
+
+    const grafico = wrapper.get('.desempenho-svg')
+    const pontos = () => grafico.findAll('circle')
+    const linhasTracejadas = () => grafico.findAll('line[stroke-dasharray="5 4"]')
+    expect(linhasTracejadas()).toHaveLength(0)
+    const posicaoOriginal = pontos()[1].attributes('cy')
+
+    const ampliar = wrapper.get('.ampliar-formalidade input')
+    await ampliar.setValue(true)
+    expect(linhasTracejadas().map(linha => linha.attributes('y1'))).toEqual(['280', '95'])
+    expect(pontos()).toHaveLength(20)
+    expect(pontos()[0].attributes('cy')).toBe('335')
+    expect(pontos()[19].attributes('cy')).toBe('40')
+    expect(pontos()[1].attributes('cy')).not.toBe(posicaoOriginal)
+
+    await ampliar.setValue(false)
+    expect(linhasTracejadas()).toHaveLength(0)
+    expect(pontos()[1].attributes('cy')).toBe(posicaoOriginal)
+    wrapper.unmount()
   })
 
   it('mostra um gráfico por vez, com título e contador x/y', async () => {
@@ -140,5 +326,30 @@ describe('AnalysisResultsPage (paginação da prova)', () => {
     await flushPromises()
     expect(wrapper.find('.grafico-matriz').exists()).toBe(false)
     expect(wrapper.get('[aria-label="Questão anterior"]').exists()).toBe(true)
+  })
+
+  it('sugere o filtro apenas quando a matriz demora a carregar', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    let concluir!: (resultado: { matriz: (number | null)[][] }) => void
+    vi.mocked(calcularSimilaridadesProva).mockImplementationOnce(
+      () => new Promise((resolver) => { concluir = resolver }),
+    )
+    const wrapper = montar(['distractors'])
+    try {
+      expect(wrapper.find('[role="progressbar"]').exists()).toBe(true)
+      await vi.advanceTimersByTimeAsync(14_999)
+      expect(wrapper.find('.sugestao-filtro').exists()).toBe(false)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(wrapper.get('.sugestao-filtro').text()).toContain('desmarque Análise de Distratores')
+
+      concluir({ matriz: [[null, 0.5], [0.5, null]] })
+      await flushPromises()
+      expect(wrapper.find('[role="progressbar"]').exists()).toBe(false)
+      expect(wrapper.find('.sugestao-filtro').exists()).toBe(false)
+      expect(wrapper.find('.grafico-matriz').exists()).toBe(true)
+    } finally {
+      wrapper.unmount()
+      vi.useRealTimers()
+    }
   })
 })

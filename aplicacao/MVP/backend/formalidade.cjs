@@ -1,6 +1,13 @@
 const fs = require('node:fs/promises')
+const { existsSync } = require('node:fs')
 const path = require('node:path')
-function registrarFormalidade(app, diretorio = process.env.FORMALIDADE_JSON_DIR || path.join(__dirname, 'dados')) {
+
+function diretorioPadrao() {
+  const dadosLocais = path.join(__dirname, 'dados')
+  return existsSync(dadosLocais) ? dadosLocais : path.join(__dirname, '../../../dados/enems_json_md')
+}
+
+function registrarFormalidade(app, diretorio = process.env.FORMALIDADE_JSON_DIR || diretorioPadrao()) {
   registrarCorrelacoes(app)
   registrarDesempenho(app)
   app.get('/api/metricas/formalidade', async (req, res) => {

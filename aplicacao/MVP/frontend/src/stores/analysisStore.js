@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { TODOS_TIPOS_ANALISE } from '@/constants/analysisConfig'
+import { calcularFormalidadeProva } from '@/services/analysisApi.js'
 
 export const useAnalysisStore = defineStore('analysis', () => {
   // State
@@ -11,6 +12,9 @@ export const useAnalysisStore = defineStore('analysis', () => {
   const analysisConfig = ref(null)
   const analysisHistory = ref([])
   const currentAnalysisId = ref(null)
+  const formalidade = ref({ escores: [], analisadas: 0, carregando: false, erro: '' })
+  let textosFormalidade = []
+  let requisicaoFormalidade
   
   // NOVO: Estado persistente para arquivo e formulário
   const selectedFile = ref(null)
@@ -57,6 +61,39 @@ export const useAnalysisStore = defineStore('analysis', () => {
 
   function setAnalysisPayload(payload) {
     analysisPayload.value = payload
+  }
+
+  async function carregarFormalidade(questoes) {
+    const textos = questoes.map(questao => questao.texto ?? '')
+    if (!textos.length) return
+
+    const mesmaProva = textos.length === textosFormalidade.length &&
+      textos.every((texto, indice) => texto === textosFormalidade[indice])
+    if (mesmaProva && (formalidade.value.carregando || (!formalidade.value.erro && formalidade.value.escores.length))) return
+
+    requisicaoFormalidade?.abort()
+    const requisicao = new AbortController()
+    requisicaoFormalidade = requisicao
+    textosFormalidade = textos
+    formalidade.value = { escores: [], analisadas: 0, carregando: true, erro: '' }
+
+    try {
+      const escores = await calcularFormalidadeProva(questoes, requisicao.signal, (analisadas, lote = []) => {
+        if (requisicao.signal.aborted) return
+        for (const [indice, escore] of lote) {
+          formalidade.value.escores[indice] = escore
+        }
+        formalidade.value.analisadas = analisadas
+      })
+      if (!requisicao.signal.aborted) formalidade.value.escores = escores
+    } catch (erro) {
+      if (requisicao.signal.aborted) return
+      formalidade.value.erro = erro.name === 'TimeoutError'
+        ? 'O cálculo da formalidade excedeu o tempo de espera.'
+        : erro.message || 'Não foi possível calcular os escores de formalidade.'
+    } finally {
+      if (!requisicao.signal.aborted) formalidade.value.carregando = false
+    }
   }
 
   // NOVO: Ações para persistir arquivo e formulário
@@ -123,6 +160,7 @@ export const useAnalysisStore = defineStore('analysis', () => {
     analysisConfig,
     analysisHistory,
     currentAnalysisId,
+    formalidade,
     selectedFile,
     totalQuestions,
     formData,
@@ -133,6 +171,7 @@ export const useAnalysisStore = defineStore('analysis', () => {
     setResults,
     setAnalysisConfig,
     setAnalysisPayload,
+    carregarFormalidade,
     setSelectedFile,
     setTotalQuestions,
     setFormData,

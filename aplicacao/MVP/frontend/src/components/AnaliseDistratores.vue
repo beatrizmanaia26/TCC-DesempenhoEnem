@@ -10,7 +10,7 @@
         <p v-else-if="!correlacoes.length" role="status">Sem correlações de distratores para este ano.</p>
         <template v-else>
           <p class="descricao">Resultados do ano selecionado, por área, com os cadernos agrupados. Questões com aspectos gráficos ou puramente matemáticos foram removidos.</p>
-          <p class="correlacao-legenda"><strong>Legenda:</strong> azul = associação negativa · branco = próxima de zero · violeta = positiva · círculo escuro com ★ = p (Holm) &lt; 0,05 e |r<sub>pb</sub>| &gt; 0,7.</p>
+          <p class="correlacao-legenda"><strong>Legenda:</strong> azul = associação negativa · branco = próxima de zero · violeta = positiva · círculo escuro com ★ = p (Holm) &lt; 0,05 e |ρ| &gt; 0,7.</p>
           <p class="correlacao-legenda">O traço (—) indica que não foi possível calcular a correlação naquele grupo. Passe o cursor sobre a célula para ver o motivo e a quantidade de questões válidas.</p>
           <div class="rolagem">
             <table class="heatmap-distratores" aria-label="Correlação de Spearman por medida de similaridade e área">
@@ -35,12 +35,19 @@
                   </td>
                 </tr>
               </tbody>
+              <tfoot>
+                <tr>
+                  <td class="escala-celula"></td>
+                  <td :colspan="areasMapa.length" class="escala-celula">
+                    <div class="escala-distratores" aria-label="Escala do coeficiente de Spearman de menos um a um">
+                      <div class="gradiente-distratores"></div>
+                      <div class="marcas-distratores"><span>−1</span><span>−0,5</span><span>0</span><span>0,5</span><span>1</span></div>
+                      <p>Coeficiente de Spearman (r)</p>
+                    </div>
+                  </td>
+                </tr>
+              </tfoot>
             </table>
-            <div class="escala-distratores" aria-label="Escala do coeficiente de Spearman de menos um a um">
-              <div class="gradiente-distratores"></div>
-              <div class="marcas-distratores"><span>−1</span><span>−0,5</span><span>0</span><span>0,5</span><span>1</span></div>
-              <p>Coeficiente de Spearman (r)</p>
-            </div>
           </div>
           <p class="correlacao-resultado" role="status"><strong>Resultado</strong> · {{ resumoCorrelacoes }}</p>
           <details class="nota">
@@ -98,7 +105,7 @@
           </div>
           <div class="legenda legenda-cadernos" aria-label="Cores dos cadernos">
             <span v-for="cor in cadernosDosPontos(painel)" :key="cor">
-              <i :style="{ backgroundColor: corCaderno(cor), borderColor: contornoCaderno(cor) }" aria-hidden="true"></i>{{ cor }}
+              <i :style="{ backgroundColor: corCaderno(cor), borderColor: contornoCaderno(cor) }" aria-hidden="true"></i>{{ rotuloCadernoNaLegenda(cor) }}
             </span>
           </div>
           <p class="nota">Similaridade não é probabilidade. O eixo inclui valores negativos quando presentes. A associação visual não demonstra causa.</p>
@@ -217,6 +224,10 @@ const paletaCadernos = {
 function nomeCorCaderno(cor) {
   return cor.trim().toLocaleLowerCase('pt-BR')
 }
+function rotuloCadernoNaLegenda(cor) {
+  const nomes = { amarela: 'Amarelo', branca: 'Branco', roxa: 'Roxo' }
+  return `Caderno ${nomes[nomeCorCaderno(cor)] ?? cor}`
+}
 function corCaderno(cor) {
   return paletaCadernos[nomeCorCaderno(cor)] ?? '#475569'
 }
@@ -226,13 +237,13 @@ function contornoCaderno(cor) {
 function cadernosDosPontos(painel) {
   return [...new Set(pontos(painel).map(ponto => ponto.q.cor))].sort((a, b) => a.localeCompare(b))
 }
-const titulos={dispersao:'Similaridade × taxa de escolha dos distratores',barras:'Escolha das alternativas por questão',matriz:'Similaridade entre as alternativas'}
+const titulos={dispersao:'Similaridade × Taxa de Escolha dos Distratores',barras:'Escolha das Alternativas por Questão',matriz:'Similaridade entre as Alternativas'}
 const calculosTooltips = {
   dispersao: 'Cada ponto usa a similaridade entre o texto de uma alternativa errada e o da correta, calculada através da diferença de cossenos, ou seja, o quão semanticamente próxima estão as duas alternativas. A taxa de escolha é a quantidade de respostas que marcou essa alternativa dividida pelo total de respostas usado para a questão e o caderno, apresentada em porcentagem.',
   barras: 'Cada barra usa a taxa de escolha da alternativa: quantidade de respostas que marcou a letra dividida pelo total de respostas usado para a questão e o caderno, em porcentagem. A correta vem do gabarito. Os distratores destacados são os que têm a maior similaridade com a correta, incluindo empates. O filtro de similaridade média usa a soma das quatro similaridades com a correta dividida por quatro.',
   matriz: 'Cada célula usa a similaridade registrada entre os textos de duas alternativas. A comparação de A com B é igual à de B com A, totalizando dez pares diferentes. A diagonal não é calculada no gráfico. Os filtros de similaridade usam a média das quatro comparações dos distratores com a correta; os de acerto usam a taxa da alternativa correta.',
 }
-const descricoes={dispersao:'Cada ponto representa uma alternativa incorreta. Os filtros numéricos atuam sobre os distratores.',barras:'Percentual de candidatos que escolheu cada alternativa. Os filtros numéricos selecionam questões; as cinco alternativas continuam visíveis.',matriz:'Mapa de calor das dez comparações entre alternativas. Os filtros numéricos selecionam questões.'}
+const descricoes={dispersao:'Cada ponto representa uma alternativa incorreta. Estes pontos são inseridos no gráfico de acordo com o quão semelhantes são da resposta correta e qual porcentagem de participantes escolheu este distrator.',barras:'Percentual de candidatos que escolheu cada alternativa. Cada barra representa uma alternativa.',matriz:'Mapa de calor das dez comparações entre alternativas. Os filtros numéricos selecionam questões.'}
 const cores=computed(()=>[...new Set(dados.value.map(q=>q.cor))].sort((a,b)=>a.localeCompare(b)))
 function padrao(tipo) {
   const corInicial = cores.value.includes('Azul') ? 'Azul' : cores.value[0]
@@ -291,13 +302,13 @@ function areasDoDia(dia) {
 }
 function secoes(p){
  const areas = areasDoDia(p.rascunho.dia)
- const comparacoes=[{valor:'',rotulo:'Todas'},{valor:'acima',rotulo:'Acima da média'},{valor:'abaixo',rotulo:'Abaixo da média'}]
+ //const comparacoes=[{valor:'',rotulo:'Todas'},{valor:'acima',rotulo:'Acima da média'},{valor:'abaixo',rotulo:'Abaixo da média'}]
  return [
  {chave:'dia',titulo:'DIA',opcoes:[{valor:'',rotulo:'Todos os dias'},{valor:'1',rotulo:'Dia 1'},{valor:'2',rotulo:'Dia 2'}]},
  {chave:'areas',titulo:'ÁREA',multipla:true,opcoes:areas.map(a=>({valor:a,rotulo:nomes[a]}))},
  {chave:'cores',titulo:'COR DO CADERNO',multipla:true,opcoes:cores.value.map(c=>({valor:c,rotulo:c}))},
- {chave:'similaridade',titulo:p.tipo==='dispersao'?'SIMILARIDADE COM A CORRETA':'SIMILARIDADE MÉDIA DA QUESTÃO',opcoes:comparacoes},
- {chave:'taxa',titulo:p.tipo==='dispersao'?'TAXA DE ESCOLHA DO DISTRATOR':'TAXA DE ACERTO DA QUESTÃO',opcoes:comparacoes}
+ //{chave:'similaridade',titulo:p.tipo==='dispersao'?'SIMILARIDADE COM A CORRETA':'SIMILARIDADE MÉDIA DA QUESTÃO',opcoes:comparacoes},
+ //{chave:'taxa',titulo:p.tipo==='dispersao'?'TAXA DE ESCOLHA DO DISTRATOR':'TAXA DE ACERTO DA QUESTÃO',opcoes:comparacoes}
  ]
 }
 function abrirFiltro(p){ocultarDica();if(!p.menu)p.rascunho={...p.filtros};p.menu=!p.menu}
@@ -490,16 +501,17 @@ onBeforeUnmount(()=>{controlador?.abort();controladorCorrelacoes?.abort()})
 
 <style scoped>
 .heatmap-distratores { margin: 1rem auto; min-width: 650px; border-spacing: 3px; }
-.heatmap-distratores th { padding: .5rem; font-size: .85rem; }
+.heatmap-distratores th { padding: .5rem; font-size: 1.5rem; }
 .heatmap-distratores tbody th { text-align: right; }
-.heatmap-distratores td { min-width: 110px; padding: .6rem; text-align: center; }
-.heatmap-distratores td strong { display: block; font-size: 1.2rem; }
-.heatmap-distratores td span { display: block; font-size: .75rem; }
-.escala-distratores { width: min(65%, 480px); min-width: 240px; margin: 1rem auto; text-align: center; font-size: .8rem; }
-.gradiente-distratores { height: .85rem; background: linear-gradient(to right, #0070c0, #fff, #a78bfa); }
+.heatmap-distratores tbody td { min-width: 110px; padding: .6rem; text-align: center; }
+.heatmap-distratores tbody td strong { display: block; font-size: 1.5rem; }
+.heatmap-distratores tbody td span { display: block; font-size: 1.5rem; }
+.escala-celula { padding: .75rem 0 0; }
+.escala-distratores { text-align: center; font-size: .8rem; }
+.gradiente-distratores { height: 2rem; background: linear-gradient(to right, #0070c0, #fff, #a78bfa); }
 .marcas-distratores { display: flex; justify-content: space-between; }
 details .filter-btn { width: fit-content; cursor: pointer; }
-.analise-distratores{font-family:inherit;color:#24364b}.cartao{margin:2rem 0;padding:1.5rem;background:white;border-radius:12px;box-shadow:0 2px 8px #00000014}.cartao h3{margin:0 0 .4rem;font-size:1.2rem;color:#222}.descricao,.nota,.referencia,.resumo-filtros{font-size:.88rem;line-height:1.5;color:#536273}.resumo-filtros{font-weight:600}.filter-wrapper{position:relative;display:inline-block;margin:.3rem 0}.filter-btn{display:flex;align-items:center;gap:6px;background:white;border:1px solid #0070c0;color:#0070c0;padding:7px 12px;font-size:13px;border-radius:5px}.filter-btn svg{width:15px;height:15px}.filter-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:20;width:270px;max-width:calc(100vw - 90px);max-height:65vh;overflow-y:auto;padding:12px;background:white;border:1px solid #ddd;border-radius:6px;box-shadow:0 4px 14px #0002}fieldset{border:0;margin:0;padding:8px 0 12px;min-width:0}fieldset+fieldset{border-top:1px solid #ddd;padding-top:12px}legend{font-size:11px;font-weight:600;color:#555;padding:4px 0}.filter-option{display:flex;align-items:center;gap:9px;padding:7px 4px;font-size:13px;cursor:pointer}.filter-option input{accent-color:#0070c0;margin:0}.filter-rodape{display:flex;justify-content:space-between;border-top:1px solid #ddd;padding-top:12px;gap:12px}button,select{font:inherit;cursor:pointer}button{border:1px solid #aab9c9;border-radius:5px;background:white;padding:7px 12px;color:#24364b}.aplicar{background:#0070c0;color:white;border:0}.rolagem{overflow-x:auto}.grafico-dispersao{width:100%;min-width:640px;aspect-ratio:820/410}.grafico-barras{width:100%;min-width:560px;aspect-ratio:760/390}svg text{font:12px system-ui,sans-serif;fill:#34455a}circle{cursor:pointer}.dica{min-height:44px;padding:10px;background:#f1f5f9;border-radius:6px;font-size:.88rem;line-height:1.5}.legenda{display:flex;flex-wrap:wrap;gap:15px;font-size:.85rem}.selecao-questao{display:grid;gap:7px;font-size:.9rem}.selecao-questao select{width:100%;max-width:650px;padding:9px;border:1px solid #aab9c9;border-radius:5px;background:white}.questao-info{font-size:1.25rem;font-weight:600}.erro{color:#b91c1c;padding:16px}:focus-visible{outline:3px solid #c57900;outline-offset:3px}svg g:focus rect,svg circle:focus{stroke:#171717;stroke-width:3}@media(max-width:600px){.cartao{padding:14px}}
+.analise-distratores{font-family:inherit;color:#24364b}.cartao{margin:2rem 0;padding:1.5rem;background:black;border-radius:12px;box-shadow:0 2px 8px #00000014}.cartao h3{margin:0 0 .4rem;font-size:1.2rem;color:#222}.descricao,.nota,.referencia,.resumo-filtros{font-size:.88rem;line-height:1.5;color:#536273}.resumo-filtros{font-weight:600}.filter-wrapper{position:relative;display:inline-block;margin:.3rem 0}.filter-btn{display:flex;align-items:center;gap:6px;background:white;border:1px solid #0070c0;color:#0070c0;padding:7px 12px;font-size:13px;border-radius:5px}.filter-btn svg{width:15px;height:15px}.filter-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:20;width:270px;max-width:calc(100vw - 90px);max-height:65vh;overflow-y:auto;padding:12px;background:white;border:1px solid #ddd;border-radius:6px;box-shadow:0 4px 14px #0002}fieldset{border:0;margin:0;padding:8px 0 12px;min-width:0}fieldset+fieldset{border-top:1px solid #ddd;padding-top:12px}legend{font-size:11px;font-weight:600;color:#555;padding:4px 0}.filter-option{display:flex;align-items:center;gap:9px;padding:7px 4px;font-size:13px;cursor:pointer}.filter-option input{accent-color:#0070c0;margin:0}.filter-rodape{display:flex;justify-content:space-between;border-top:1px solid #ddd;padding-top:12px;gap:12px}button,select{font:inherit;cursor:pointer}button{border:1px solid #aab9c9;border-radius:5px;background:white;padding:7px 12px;color:#24364b}.aplicar{background:#0070c0;color:white;border:0}.rolagem{overflow-x:auto}.grafico-dispersao{width:100%;min-width:640px;aspect-ratio:820/410}.grafico-barras{width:100%;min-width:560px;aspect-ratio:760/390}svg text{font:12px Arial,Helvetica,sans-serif;fill:#34455a}circle{cursor:pointer}.dica{min-height:44px;padding:10px;background:#f1f5f9;border-radius:6px;font-size:.88rem;line-height:1.5}.legenda{display:flex;flex-wrap:wrap;gap:15px;font-size:.85rem}.selecao-questao{display:grid;gap:7px;font-size:.9rem}.selecao-questao select{width:100%;max-width:650px;padding:9px;border:1px solid #aab9c9;border-radius:5px;background:white}.questao-info{font-size:1.25rem;font-weight:600}.erro{color:#b91c1c;padding:16px}:focus-visible{outline:3px solid #c57900;outline-offset:3px}svg g:focus rect,svg circle:focus{stroke:#171717;stroke-width:3}@media(max-width:600px){.cartao{padding:14px}}
 .tooltip-mouse{position:fixed;z-index:10000;pointer-events:none;white-space:pre-line;box-sizing:border-box;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:hidden;background:#111827;color:#fff;padding:10px 12px;border:1px solid #334155;border-radius:5px;box-shadow:0 4px 12px #0003;font:12px/1.6 system-ui,sans-serif}
 .filter-wrapper{display:block;width:fit-content;margin-inline-start:auto}
 .filter-menu{inset-inline:auto 0}

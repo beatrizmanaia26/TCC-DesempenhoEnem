@@ -62,7 +62,7 @@ def load_model():
     return tokenizer, model
 
 
-def classify_formality(texts, tokenizer, model, batch_size=8):
+def classify_formality(texts, tokenizer, model, batch_size=8, padding="max_length"):
     """
     Classifica uma lista de textos quanto à formalidade.
     
@@ -71,6 +71,7 @@ def classify_formality(texts, tokenizer, model, batch_size=8):
         tokenizer: Tokenizer do XLM-RoBERTa
         model: Modelo de classificação
         batch_size: Tamanho do batch para inferência, para gerenciamento de memória (valor padrão mais usado na comunidade de NLP)
+        padding: Estratégia de preenchimento das sequências do lote.
     
     Returns:
         Lista de dicionários com scores de formalidade para cada texto
@@ -88,7 +89,7 @@ def classify_formality(texts, tokenizer, model, batch_size=8):
             add_special_tokens=True,
             return_token_type_ids=True,
             truncation=True,
-            padding="max_length",
+            padding=padding,
             max_length=512,  # Limite máximo de tokens QUE MODELO xlm-RoBERTa aceita como entrada
             return_tensors="pt",
         )

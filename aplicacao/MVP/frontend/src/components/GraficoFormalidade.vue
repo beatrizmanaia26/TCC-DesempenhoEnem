@@ -21,9 +21,6 @@
           <fieldset class="filter-secao"><legend>FORMALIDADE</legend><div class="filter-lista">
             <label v-for="opcao in painel.opcoesClasse" :key="opcao.valor" class="filter-option"><input v-model="painel.rascunho.classe" type="radio" :name="`classe-${painel.modo}`" :value="opcao.valor" />{{ opcao.rotulo }}</label>
           </div></fieldset>
-          <fieldset class="filter-secao"><legend>COMPARAR À MÉDIA</legend><div class="filter-lista">
-            <label v-for="opcao in painel.opcoesMedia" :key="opcao.valor" class="filter-option"><input v-model="painel.rascunho.media" type="radio" :name="`painel.media-${painel.modo}`" :value="opcao.valor" />{{ opcao.rotulo }}</label>
-          </div></fieldset>
           <fieldset v-if="painel.modo === 'histograma'" class="filter-secao"><legend>INTERVALOS DO HISTOGRAMA</legend><div class="filter-lista">
             <label v-for="n in ['10','20','50']" :key="n" class="filter-option"><input v-model="painel.rascunho.bins" type="radio" name="histograma-intervalos" :value="n" />{{ n }} intervalos</label>
           </div></fieldset>
@@ -35,7 +32,7 @@
         </div>
       </div>
     </div>
-    <p v-if="!painel.alvo">Estimativa do modelo sobre o texto extraído da questão. O score não representa a dificuldade.</p>
+    <p class="grafico-subtitulo">{{ descricoesFormalidade[painel.modo] }}</p>
     <p v-if="painel.carregando" role="status">Carregando questões…</p>
     <div v-else-if="painel.erro" role="alert">{{ painel.erro }} <button @click="painel.carregar">Tentar novamente</button></div>
     <template v-else>
@@ -150,9 +147,9 @@
           </template>
         </template>
         <div v-if="(painel.modo === 'questoes' || (painel.modo === 'dispersao' && painel.pontos.length) || (painel.alvo && painel.pontosDesempenho.length))" class="legenda-questoes">
-          <span><span class="formal" aria-hidden="true">●</span> Formal (&gt; 0,5)</span>
-          <span><span class="informal" aria-hidden="true">●</span> Informal (≤ 0,5)</span>
-          <span v-if="painel.modo === 'questoes'">┄ Corte em 0,5</span>
+          <span><i class="formal" aria-hidden="true"></i> Formal (&gt; 0,5)</span>
+          <span><i class="informal" aria-hidden="true"></i> Informal (≤ 0,5)</span>
+          <span v-if="painel.modo === 'questoes'"><span aria-hidden="true">┄</span> Corte em 0,5</span>
         </div>
         <details :key="painel.modo">
           <summary class="filter-btn">Mais informações sobre este gráfico</summary>
@@ -191,12 +188,15 @@
       <h3>Correlação da formalidade com o desempenho e a dificuldade</h3>
       <InfoIcon :largura="360" tooltip="Spearman compara a ordenação dos escores de formalidade com a ordenação das taxas de acerto ou do parâmetro b, por área e ano. São usados pares com valores válidos; a linha de dificuldade usa apenas itens com b válido. O ajuste de Holm considera em conjunto os testes calculáveis da análise entre anos, áreas, escores, desfechos e amostras. n informa os pares usados." />
       </div>
+      <p class="grafico-subtitulo">
+        O mapa resume, por área do ENEM no ano selecionado, como os escores de formalidade se associam à taxa de acerto e à dificuldade estimada pela TRI.
+      </p>
       <p v-if="corrCarregando" role="status">Carregando correlações…</p>
       <div v-else-if="corrErro" role="alert">{{ corrErro }} <button type="button" @click="carregarCorrelacoes">Tentar novamente</button></div>
       <template v-else>
         <p v-if="!corrDados.length" role="status">Sem correlações para este ano.</p>
         <template v-else>
-        <p class="correlacao-legenda"><strong>Legenda:</strong> azul = associação negativa · branco = próxima de zero · violeta = positiva · círculo escuro com ★ = p (Holm) &lt; 0,05 e |r<sub>pb</sub>| &gt; 0,7.</p>
+        <p class="correlacao-legenda"><strong>Legenda:</strong> azul = associação negativa · branco = próxima de zero · violeta = positiva · círculo escuro com ★ = p (Holm) &lt; 0,05 e |ρ| &gt; 0,7.</p>
         <p class="correlacao-legenda">O traço (—) indica que não foi possível calcular a correlação naquele grupo. Passe o cursor sobre a célula para ver o motivo e a quantidade de questões válidas.</p>
         <p v-if="corrLimitacaoHumanas2024" class="nota-correlacao">
           <strong>Limitação dos dados em Ciências Humanas (2024).</strong>
@@ -303,7 +303,7 @@ const rascunho = reactive(padrao())
 const mostrarFiltro = ref(false)
 const opcoesDia = [{valor:'',rotulo:'Todos os dias'},{valor:'1',rotulo:'Dia 1'},{valor:'2',rotulo:'Dia 2'}]
 const opcoesClasse = [{valor:'',rotulo:'Todas'},{valor:'formal',rotulo:'Formal (> 0,5)'},{valor:'informal',rotulo:'Informal (≤ 0,5)'}]
-const opcoesMedia = [{valor:'',rotulo:'Todas'},{valor:'acima',rotulo:'Acima da média'},{valor:'abaixo',rotulo:'Abaixo da média'}]
+// const opcoesMedia = [{valor:'',rotulo:'Todas'},{valor:'acima',rotulo:'Acima da média'},{valor:'abaixo',rotulo:'Abaixo da média'}]
 function areasDoDia(dia) {
   return dia === '1' ? ['LC', 'CH'] : dia === '2' ? ['CN', 'MT'] : ['LC', 'CH', 'CN', 'MT']
 }
@@ -333,7 +333,7 @@ const limitePalavras = computed(() => Math.max(100, Math.ceil(Math.max(0,...grup
 const ticksPalavras = computed(() => Array.from({length:6},(_,i)=>i*limitePalavras.value/5))
 const sx = palavras => 65+palavras/limitePalavras.value*710
 const sy = score => 335-score*295
-const tooltipDispersao = q => `${tooltip(q)} · ${q.quantidade_palavras.toLocaleString('pt-BR')} palavras`
+const tooltipDispersao = q => `${tooltip(q)} · Quantidade de palavras: ${q.quantidade_palavras.toLocaleString('pt-BR')}`
 const histBins = computed(() => {
   const n = Number(filtros.bins) || 10
   const contagens = Array(n).fill(0)
@@ -386,7 +386,13 @@ const perfY = score => {
   return base - (score - minimo) / (maximo - minimo) * (base - topo)
 }
 const perfRotulo = valor=>alvo==='taxa_acerto'?valor.toLocaleString('pt-BR',{style:'percent',maximumFractionDigits:1}):valor.toLocaleString('pt-BR',{maximumFractionDigits:2})
-const perfDica = q=>`${tooltip(q)} · Item ${q.co_item ?? '—'} · ${alvo==='taxa_acerto'?'Taxa de acerto':'Parâmetro b TRI'}: ${perfRotulo(q[alvo])} · Respostas: ${q.n_respostas ?? '—'} · ${alvo === 'taxa_acerto' ? 'Taxa = acertos ÷ total de respostas usado para o item, em porcentagem.' : 'b é a estimativa de dificuldade TRI fornecida na base do ENEM.'}`
+const perfDica = q => {
+  if (alvo === 'taxa_acerto') {
+    const taxa = q.taxa_acerto.toLocaleString('pt-BR', { style: 'percent', maximumFractionDigits: 2 })
+    return `${tooltip(q)} · Taxa de acerto: ${taxa}`
+  }
+  return `${tooltip(q)} · Parâmetro b TRI: ${perfRotulo(q.parametro_b_tri)}`
+}
 const maximas = computed(() => extremos(visiveis.value, 'max'))
 const minimas = computed(() => extremos(visiveis.value, 'min'))
 const formais = computed(() => visiveis.value.filter(q=>q.classificacao === 'formal').length)
@@ -405,7 +411,10 @@ const paineisArea = computed(() => Object.keys(nomes).flatMap((sigla, indice) =>
 const numero = valor => typeof valor === 'number' && Number.isFinite(valor) ? valor.toLocaleString('pt-BR',{minimumFractionDigits:4,maximumFractionDigits:4}) : '—'
 const rotulos = qs => qs.map(q=>`Q${q.posicao}`).join(', ')
 const resumo = qs => !qs.length ? 'Sem questões' : `${rotulos(qs.slice(0,3))}${qs.length>3 ? ` e mais ${qs.length-3}` : ''}${qs.length>1 ? ` (${qs.length} empatadas)` : ''}`
-const tooltip = q => `Q${q.posicao} · ${q.area} · ${q.idioma} · Formal: ${numero(q.formal_score)} · Informal: ${numero(q.informal_score)} · ${q.classificacao}`
+const tooltip = q => {
+  const idioma = { ingles: 'inglês', espanhol: 'espanhol' }[q.idioma]
+  return `Questão ${q.posicao}${idioma ? ` (${idioma})` : ''} · Escore de formalidade: ${numero(q.formal_score)}`
+}
 function limpar() { Object.assign(filtros,padrao()); Object.assign(rascunho,padrao()); mostrarFiltro.value=false; ativa.value=null; ativaDispersao.value=null }
 let controlador
 async function carregar() {
@@ -430,7 +439,7 @@ async function carregar() {
 watch(() => [props.ano,props.endpoint,props.endpointDesempenho], carregar, {immediate:true})
 watch(visiveis,()=>{ ocultarDica(); ativa.value=null; ativaDispersao.value=null })
 onBeforeUnmount(()=>controlador?.abort())
-return reactive({alvo,pontosDesempenho,semDesempenho,perfLimites,perfTicks,perfX,perfY,perfRotulo,perfDica,ampliarFormalidade,ticksFormalidade,mudancasEscala,histBins, histLimite, histTicks, modo, ano, carregando, erro, carregar, mostrarFiltro, alternarMenuFiltro, rascunho, opcoesDia, areasRascunho, nomes, opcoesClasse, opcoesMedia, padrao, aplicarFiltro, filtros, descartadas, referencia, numero, grupo, proporcao, formais, visiveis, maximas, minimas, rotulos, resumo, media, paineisArea, tooltip, ativa, semPalavras, pontos, ticksPalavras, sy, sx, tooltipDispersao, ativaDispersao})
+return reactive({alvo,pontosDesempenho,semDesempenho,perfLimites,perfTicks,perfX,perfY,perfRotulo,perfDica,ampliarFormalidade,ticksFormalidade,mudancasEscala,histBins, histLimite, histTicks, modo, ano, carregando, erro, carregar, mostrarFiltro, alternarMenuFiltro, rascunho, opcoesDia, areasRascunho, nomes, opcoesClasse, padrao, aplicarFiltro, filtros, descartadas, referencia, numero, grupo, proporcao, formais, visiveis, maximas, minimas, rotulos, resumo, media, paineisArea, tooltip, ativa, semPalavras, pontos, ticksPalavras, sy, sx, tooltipDispersao, ativaDispersao})
 }
 const calculosFormalidade = {
   questoes: 'O escore de formalidade, de 0 a 1, vem da avaliação do modelo sobre o texto extraído. A classificação usa formal_score > 0,5 para formal e ≤ 0,5 para informal. Inglês e espanhol são itens separados nas questões 1 a 5. As médias são a soma dos escores dividida pela quantidade de itens válidos.',
@@ -440,11 +449,18 @@ const calculosFormalidade = {
   'dificuldade-tri': 'O parâmetro b é a estimativa de dificuldade da TRI fornecida na base do ENEM. O gráfico cruza esse valor com o escore de formalidade do modelo e usa apenas itens com b numérico válido. Valores maiores de b indicam maior dificuldade. O parâmetro pode ser negativo. A ampliação muda a escala vertical, preservando os valores dos pontos.',
 }
 const titulosFormalidade = {
-  questoes: 'Formalidade por questão',
-  dispersao: 'Formalidade × quantidade de palavras',
-  histograma: 'Distribuição dos escores de formalidade',
-  desempenho: 'Formalidade × taxa de acerto',
-  'dificuldade-tri': 'Formalidade × dificuldade TRI (parâmetro b)',
+  questoes: 'Formalidade por Questão',
+  dispersao: 'Formalidade × Quantidade de palavras',
+  histograma: 'Distribuição dos Escores de Formalidade',
+  desempenho: 'Formalidade × Taxa de Acerto',
+  'dificuldade-tri': 'Formalidade × Dificuldade TRI (Parâmetro b)',
+}
+const descricoesFormalidade = {
+  questoes: 'Mostra o escore de formalidade estimado para o texto de cada questão do ENEM, na ordem da prova e por área.',
+  dispersao: 'Compara a quantidade de palavras com o escore de formalidade de cada questão do ENEM.',
+  histograma: 'Mostra quantas questões do ENEM se concentram em cada faixa de escore de formalidade.',
+  desempenho: 'Compara o escore de formalidade de cada questão do ENEM com a porcentagem de respostas corretas registrada para o item no ano selecionado.',
+  'dificuldade-tri': 'Compara o escore de formalidade de cada questão do ENEM com a dificuldade estimada pelo parâmetro b da TRI no ano selecionado.'
 }
 const paineis = [criarPainel('questoes'), criarPainel('dispersao'), criarPainel('histograma'), criarPainel('desempenho', 'taxa_acerto'), criarPainel('dificuldade-tri', 'parametro_b_tri')]
 const painel = computed(() => paineis.find(item => item.modo === props.grafico))
@@ -474,7 +490,7 @@ const corrLimitacaoHumanas2024 = computed(() => String(props.ano) === '2024'
     linha.area === 'CH' && linha.n_questoes === 45 && linha.n_scores_distintos === 1,
   )))
 const corrMostrarMais = ref(false)
-const corrNomeArea = area => ({ LC: 'Linguagens', CH: 'Humanas', CN: 'Natureza', MT: 'Matemática', todos: 'Geral' }[area] ?? area)
+const corrNomeArea = area => ({ LC: 'Linguagens e Códigos', CH: 'Ciências Humanas', CN: 'Ciências da Natureza', MT: 'Matemática', todos: 'Geral' }[area] ?? area)
 function corrCor(linha) {
   const valor = corrValor(linha)
   if (valor === null) return '#f3f4f6'
@@ -519,7 +535,7 @@ onBeforeUnmount(()=>corrControlador?.abort())
 
 </script>
 <style scoped>
-.formalidade{color:#24364b;background:white;border:1px solid #dce4ed;border-radius:12px;padding:24px;margin:24px 0;font-family:system-ui,sans-serif}.formalidade h3{color:#000;margin:0 0 .5rem;font-size:1.2rem}.formalidade p{line-height:1.5}.filtros{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.filtros label{display:grid;gap:6px;font-size:14px;font-weight:600}select,button{font:inherit;padding:9px;border:1px solid #aab9c9;border-radius:6px;background:white;color:#24364b}button{cursor:pointer}.indicadores{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.indicadores article{padding:16px;background:#f0f7ff;border-radius:8px;display:grid;gap:8px}.indicadores strong{font-size:26px;color:#0070c0}.indicadores small{line-height:1.5}.rolagem{overflow-x:auto}svg{width:100%;height:390px}svg text{fill:#34455a;font-family:system-ui,sans-serif;font-size:12px}svg g:focus rect{stroke:#171717;stroke-width:3}.legenda{margin-right:12px}.formal{color:#0070c0}.informal{color:#be3654}.tooltip{min-height:48px;padding:10px;background:#f1f5f9;border-radius:6px}.dispersao{min-width:640px;height:auto;aspect-ratio:800/410}circle:focus{stroke:#171717;stroke-width:3}:focus-visible{outline:3px solid #c57900;outline-offset:3px}@media(max-width:600px){.formalidade{padding:14px}.filtros label{width:100%}}
+.formalidade{color:#24364b;background:white;border:1px solid #dce4ed;border-radius:12px;padding:24px;margin:24px 0;font-family:system-ui,sans-serif}.formalidade h3{color:#000;margin:0 0 .5rem;font-size:5rem}.formalidade p{line-height:1.5}.filtros{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.filtros label{display:grid;gap:6px;font-size:14px;font-weight:600}select,button{font:inherit;padding:9px;border:1px solid #aab9c9;border-radius:6px;background:white;color:#24364b}button{cursor:pointer}.indicadores{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.indicadores article{padding:16px;background:#f0f7ff;border-radius:8px;display:grid;gap:8px}.indicadores strong{font-size:12px;color:#0070c0}.indicadores small{line-height:1.5}.rolagem{overflow-x:auto}svg{width:100%;height:390px}svg text{fill:#34455a;font-family:Arial,Helvetica,sans-serif;font-size:12px}svg g:focus rect{stroke:#171717;stroke-width:3}.legenda{margin-right:12px}.formal{color:#0070c0}.informal{color:#be3654}.tooltip{min-height:48px;padding:10px;background:#f1f5f9;border-radius:6px}.dispersao{min-width:640px;height:auto;aspect-ratio:800/410}circle:focus{stroke:#171717;stroke-width:3}:focus-visible{outline:3px solid #c57900;outline-offset:3px}@media(max-width:600px){.formalidade{padding:14px}.filtros label{width:100%}}
 .filter-wrapper{position:relative;display:inline-block;margin-bottom:1rem}.filter-btn{display:flex;align-items:center;gap:6px;background:white;border:1px solid #0070c0;color:#0070c0;padding:7px 12px;font-size:13px}.filter-btn svg{width:15px;height:15px;min-width:0}.filter-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:20;width:260px;max-width:calc(100vw - 80px);max-height:65vh;overflow-y:auto;padding:12px;background:white;border:1px solid #ddd;border-radius:6px;box-shadow:0 4px 14px #0002}.filter-secao{border:0;margin:0;padding:8px 0 12px;min-width:0}.filter-secao+.filter-secao{border-top:1px solid #ddd;padding-top:12px}.filter-secao legend{font-size:11px;font-weight:600;color:#555;padding:4px 0}.filter-option{display:flex;align-items:center;gap:9px;padding:7px 4px;font-size:13px;cursor:pointer}.filter-option input{accent-color:#0070c0;margin:0}.filter-rodape{display:flex;justify-content:space-between;border-top:1px solid #ddd;padding-top:12px;gap:12px}.filter-aplicar{background:#0070c0;color:white;border:0;padding:7px 16px;font-size:13px}.filter-limpar{border:0;font-size:13px;color:#555}
 .tooltip-mouse{position:fixed;z-index:10000;pointer-events:none;white-space:pre-line;box-sizing:border-box;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:hidden;background:#111827;color:#fff;padding:10px 12px;border:1px solid #334155;border-radius:5px;box-shadow:0 4px 12px #0003;font:12px/1.6 system-ui,sans-serif}
 
@@ -532,9 +548,24 @@ onBeforeUnmount(()=>corrControlador?.abort())
 .legenda-questoes {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 20px;
-  margin: 16px 0;
-  font-size: 0.875rem;
+  gap: 15px;
+  margin: 1rem 0;
+  font-size: .85rem;
+}
+.legenda-questoes > span {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+}
+.legenda-questoes i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 1px solid currentColor;
+  box-sizing: border-box;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: currentColor;
 }
 .grade-questoes {
   display: grid;
@@ -590,6 +621,7 @@ onBeforeUnmount(()=>corrControlador?.abort())
   display: flex;
   align-items: center;
   gap: .5rem;
+  margin-bottom: .25rem;
 }
 
 .grafico-cabecalho h3 {
@@ -694,8 +726,14 @@ onBeforeUnmount(()=>corrControlador?.abort())
 
 .filter-aplicar:hover,
 .filter-rodape .aplicar:hover { background: #005a9e; }
-.formalidade p { font-size: .9rem; color: #536273; }
-.legenda-questoes { color: #333; font-size: .9rem; gap: 1.25rem; }
+.formalidade p { font-size: 1.3rem; color: #536273; }
+.formalidade .grafico-subtitulo {
+  margin: 0 0 1.5rem;
+  color: #666;
+  font-size: .9rem;
+  line-height: inherit;
+}
+.grafico-subtitulo + .ampliar-formalidade { margin-top: 0; }
 
 @media (max-width: 600px) {
   .formalidade, .cartao { padding: 14px; }
@@ -705,7 +743,7 @@ onBeforeUnmount(()=>corrControlador?.abort())
 .correlacoes-svg{display:block;width:100%;min-width:1000px;max-width:1000px;height:auto;margin:0 auto;font-family:Arial,Helvetica,sans-serif}
 .correlacoes-svg text{font-family:Arial,Helvetica,sans-serif}
 .correlacoes-svg .correlacao-eixo{font-size:15px;fill:#000}
-.correlacoes-svg .correlacao-valor{font-size:26px;font-weight:700}
+.correlacoes-svg .correlacao-valor{font-size:15px;font-weight:700}
 .correlacoes-svg .correlacao-detalhe{font-size:13px}
 .correlacao-painel .correlacao-legenda{margin:0 0 .75rem;color:#475467;font-size:.85rem;line-height:1.45}
 .correlacao-painel .correlacao-leitura,.correlacao-notas{color:#475467;font-size:.9rem;line-height:1.5}

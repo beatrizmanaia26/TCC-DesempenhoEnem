@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import EnemPage from '../views/EnemPage.vue'
 import AnaliseDistratores from '../components/AnaliseDistratores.vue'
+import GraficoFormalidade from '../components/GraficoFormalidade.vue'
 
 vi.mock('../services/http.js', () => ({
   default: {
@@ -17,6 +18,9 @@ vi.mock('../services/http.js', () => ({
           { questao: 1, idioma: 'espanhol', formal_score: 0.9985, quantidade_palavras: 100, taxa_acerto: 0.5, parametro_b_tri: 0.2 },
           { questao: 6, formal_score: 0.9984, quantidade_palavras: 90, taxa_acerto: 0.6 }
         ] } })
+      }
+      if (url === '/metricas/distratores/correlacoes') {
+        return Promise.resolve({ data: { correlacoes: [{ area: 'LC', spearman_rho: 0.2 }] } })
       }
       if (url === '/metricas/distratores') {
         return Promise.resolve({ data: { questoes: [
@@ -45,6 +49,17 @@ vi.mock('../components/PalavrasQuestoesGrafico.vue', () => ({ default: { templat
 vi.mock('../components/ProvaInfoDisplay.vue', () => ({ default: { template: '<div class="prova-stub" />' } }))
 
 describe('EnemPage', () => {
+  it('alinha a escala de Spearman às colunas de dados do heatmap', async () => {
+    const wrapper = mount(AnaliseDistratores, { props: { ano: 2025, grafico: 'correlacoes' } })
+    await flushPromises()
+
+    const tabela = wrapper.get('.heatmap-distratores')
+    const escala = tabela.get('tfoot td[colspan]')
+    expect(escala.find('.gradiente-distratores').exists()).toBe(true)
+    expect(Number(escala.attributes('colspan'))).toBe(tabela.findAll('thead th').length - 1)
+    wrapper.unmount()
+  })
+
   it('exibe os dados do ENEM na matriz compartilhada e pagina por questão', async () => {
     const wrapper = mount(AnaliseDistratores, { props: { ano: 2025, grafico: 'matriz' } })
     await flushPromises()
@@ -132,6 +147,19 @@ describe('EnemPage', () => {
     await botaoVoltar()!.trigger('click')
     expect(contador()).toBe('2/2')
     expect(wrapper.find('.prova-stub').exists()).toBe(true)
+  })
+
+  it('mostra número da questão, escore e taxa de acerto no tooltip de formalidade', async () => {
+    const wrapper = mount(GraficoFormalidade, { props: { ano: 2024, grafico: 'desempenho' } })
+    await flushPromises()
+    const ponto = wrapper.get('.desempenho-svg circle')
+    await ponto.trigger('mouseenter')
+    expect(document.body.querySelector('.tooltip-mouse')?.textContent).toBe(
+      'Questão 1 (inglês)\nEscore de formalidade: 0,9986\nTaxa de acerto: 40%'
+    )
+    await ponto.trigger('mouseleave')
+    expect(document.body.querySelector('.tooltip-mouse')).toBeNull()
+    wrapper.unmount()
   })
 
   it('mostra uma visualização de formalidade ou distratores por página', async () => {

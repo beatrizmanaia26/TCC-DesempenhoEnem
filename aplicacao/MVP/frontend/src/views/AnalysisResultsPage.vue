@@ -141,6 +141,16 @@
         <CorrelacaoMetadesProva v-else-if="passoProvaAtual.grafico === 'metades-caracteres'" :questoes="questoesCorrelacao" />
         <CorrelacaoProvaGrafico v-else-if="passoProvaAtual.grafico === 'dispersao-itens'" :questoes="questoesCorrelacao" />
         <AnaliseImagensProva v-else-if="passoProvaAtual.grafico?.startsWith('imagem-')" :secao="passoProvaAtual.grafico.replace('imagem-', '')" titulo="" :questoes="questions" />
+        <GraficoFormalidadeProva
+          v-else-if="passoFormalidade"
+          :grafico="passoProvaAtual.grafico === 'formalidade-acertos'"
+          :questoes="questions"
+          :escores="store.formalidade.escores"
+          :carregando="store.formalidade.carregando"
+          :analisadas="store.formalidade.analisadas"
+          :erro="store.formalidade.erro"
+          @tentar-novamente="store.carregarFormalidade(questions)"
+        />
         <AnaliseDistratoresProva v-else-if="passoProvaAtual.grafico === 'matriz-alternativas'" :questoes="questions" />
 
         <p v-if="!passoProvaAtual.total" class="etapa-sem-grafico">
@@ -163,6 +173,7 @@ import InfoIcon from '@/components/icons/InfoIcon.vue'
 import ArquivoIcon from '@/components/icons/ArquivoIcon.vue'
 import GraficoLeituraQuestoes from '@/components/GraficoLeituraQuestoes.vue'
 import GraficoPalavrasProva from '@/components/GraficoPalavrasProva.vue'
+import GraficoFormalidadeProva from '@/components/GraficoFormalidadeProva.vue'
 import AnaliseImagensProva from '@/components/AnaliseImagensProva.vue'
 import AnaliseDistratoresProva from '@/components/AnaliseDistratoresProva.vue'
 import CorrelacaoProvaGrafico from '@/components/CorrelacaoProvaGrafico.vue'
@@ -299,6 +310,10 @@ const analisesEscolhidas = computed(() => {
 // Lista exibida no filtro: só as análises escolhidas no formulário
 const opcoesFiltro = computed(() => filterOptions.filter((option) => analisesEscolhidas.value.includes(option.id)))
 
+watch([questions, analisesEscolhidas], ([questoes, analises]) => {
+  if (analises.includes('formality')) store.carregarFormalidade(questoes)
+}, { immediate: true })
+
 watch([questions, analisesEscolhidas], ([questoes, analises], _anterior, onCleanup) => {
   if (!questoes.length || !analises.includes('distractors')) return
   const preparacao = new AbortController()
@@ -321,6 +336,7 @@ const GRAFICOS_PROVA = {
   'reading-time': ['distribuicao-tempo', 'tempo-leitura'],
   'word-count': ['palavras', 'mapa-correlacoes', 'metades-caracteres', 'dispersao-itens'],
   image: ['imagem-presenca', 'imagem-caracteres', 'imagem-acertos', 'imagem-tabela'],
+  formality: ['formalidade-tabela', 'formalidade-acertos'],
   distractors: ['matriz-alternativas']
 }
 // Cada passo é um gráfico; análise sem gráfico vira um passo só, com aviso e sem contador
@@ -335,6 +351,7 @@ const passosProva = computed(() => filterOptions
 const etapaProva = ref(0)
 const totalPassosProva = computed(() => passosProva.value.length)
 const passoProvaAtual = computed(() => passosProva.value[etapaProva.value] ?? null)
+const passoFormalidade = computed(() => passoProvaAtual.value?.grafico?.startsWith('formalidade-'))
 // Palavras por questão: quantidade_palavras é o total da questão; o enunciado é o total menos as alternativas.
 // Cada alternativa conta a palavra da letra mais as palavras do texto, com a mesma regra da extração (WORD_RE), igual ao backend do ENEM.
 const WORD_RE = /\d+(?:[.,]\d+)*(?:%|[ºª])?|[A-Za-zÀ-ÖØ-öø-ÿ]+(?:[-'][A-Za-zÀ-ÖØ-öø-ÿ]+)?/g

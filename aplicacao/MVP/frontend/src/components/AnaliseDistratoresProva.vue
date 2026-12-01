@@ -21,7 +21,16 @@
         @ir-para-questao="irParaQuestao"
       >
         <template v-if="!matriz" #conteudo>
-          <p v-if="carregando" role="status">Calculando a similaridade semântica desta questão…</p>
+          <div v-if="carregando" class="carregamento">
+            <p role="status">Calculando a similaridade semântica desta questão…</p>
+            <div class="barra-carregamento" role="progressbar" aria-label="Carregamento da matriz de similaridade">
+              <span aria-hidden="true"></span>
+            </div>
+            <p v-if="carregamentoDemorado" class="nota sugestao-filtro" role="status">
+              Se quiser continuar com os outros gráficos, abra <strong>Filtro</strong>,
+              desmarque <strong>Análise de Distratores</strong> e clique em <strong>Aplicar</strong>.
+            </p>
+          </div>
           <div v-else-if="erro">
             <p role="alert">{{ erro }}</p>
             <button type="button" @click="tentativa++">Tentar novamente</button>
@@ -50,6 +59,8 @@ const matriz = ref(null)
 const exclusao = ref('')
 const tentativa = ref(0)
 const carregando = ref(false)
+const carregamentoDemorado = ref(false)
+const LIMITE_ESPERA_MS = 15_000
 const erro = ref('')
 const mensagensExclusao = {
   grafica: 'Questão excluída da similaridade por conter alternativas gráficas.',
@@ -86,11 +97,16 @@ watch([questao, tentativa], async ([atual], _anterior, onCleanup) => {
   erro.value = ''
   matriz.value = null
   exclusao.value = ''
+  carregamentoDemorado.value = false
   carregando.value = Boolean(atual)
   if (!atual) return
 
   const requisicao = new AbortController()
-  onCleanup(() => requisicao.abort())
+  const aviso = setTimeout(() => { carregamentoDemorado.value = true }, LIMITE_ESPERA_MS)
+  onCleanup(() => {
+    requisicao.abort()
+    clearTimeout(aviso)
+  })
 
   try {
     const resultado = await calcularSimilaridadesProva(atual, requisicao.signal)
@@ -101,6 +117,7 @@ watch([questao, tentativa], async ([atual], _anterior, onCleanup) => {
   } catch (falha) {
     if (!requisicao.signal.aborted) erro.value = falha.message
   } finally {
+    clearTimeout(aviso)
     if (!requisicao.signal.aborted) carregando.value = false
   }
 }, { immediate: true })
@@ -141,5 +158,41 @@ function irParaQuestao(evento) {
   font-size: 0.88rem;
   line-height: 1.5;
   color: #536273;
+}
+.carregamento {
+  max-width: 40rem;
+  margin: 1.5rem auto;
+  color: #24364b;
+  font-size: 0.95rem;
+}
+.carregamento p {
+  margin: 0;
+}
+.barra-carregamento {
+  height: 8px;
+  margin-top: 1rem;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #e0e0e0;
+}
+.barra-carregamento span {
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #0070c0, #10b981);
+  animation: avancar-carregamento 1.5s ease-in-out infinite;
+}
+.carregamento .sugestao-filtro {
+  margin-top: 0.75rem;
+}
+@keyframes avancar-carregamento {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .barra-carregamento span {
+    animation: none;
+  }
 }
 </style>

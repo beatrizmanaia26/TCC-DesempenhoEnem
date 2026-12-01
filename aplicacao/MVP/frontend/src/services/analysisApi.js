@@ -27,6 +27,51 @@ export const extractExamPdf = async (file) => {
   }
 }
 
+export async function calcularFormalidadeProva(questoes, signal, atualizarProgresso) {
+  const resposta = await fetch(`${API_BASE_URL.replace(/\/$/, '')}/formalidade-prova`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/x-ndjson' },
+    body: JSON.stringify({ textos: questoes.map(questao => questao.texto ?? '') }),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(15 * 60_000 + 15_000)])
+  })
+  if (!resposta.ok) {
+    const retorno = await resposta.json().catch(() => null)
+    throw new Error(retorno?.error || `O servidor retornou HTTP ${resposta.status} ao iniciar a análise de formalidade.`)
+  }
+
+  let escores
+  function processarLinha(linha) {
+    if (!linha.trim()) return
+    const evento = JSON.parse(linha)
+    if (evento.error) throw new Error(evento.error)
+    if (Number.isInteger(evento.analisadas)) atualizarProgresso(evento.analisadas, evento.lote ?? [])
+    if (Array.isArray(evento.escores)) escores = evento.escores
+  }
+
+  if (resposta.headers.get('content-type')?.includes('application/json') || !resposta.body) {
+    processarLinha(await resposta.text())
+    if (escores?.length !== questoes.length) throw new Error('Resposta inválida da análise de formalidade.')
+    return escores
+  }
+
+  const leitor = resposta.body.pipeThrough(new TextDecoderStream()).getReader()
+  let trecho = ''
+  try {
+    while (true) {
+      const { value, done } = await leitor.read()
+      if (done) break
+      const linhas = (trecho + value).split('\n')
+      trecho = linhas.pop()
+      for (const linha of linhas) processarLinha(linha)
+    }
+    processarLinha(trecho)
+  } finally {
+    await leitor.cancel().catch(() => {})
+  }
+  if (escores?.length !== questoes.length) throw new Error('Resposta inválida da análise de formalidade.')
+  return escores
+}
+
 const similaridadesPorQuestao = new WeakMap()
 const filaSimilaridades = []
 let calculoEmAndamento = false
